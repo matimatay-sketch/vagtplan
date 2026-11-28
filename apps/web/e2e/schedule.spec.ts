@@ -182,6 +182,8 @@ test("drag and drop moves a shift, Alt copies it, and the day view resizes it", 
   );
   await page.mouse.up();
   await saved(page);
+  // If the server refuses the change, its message says why.
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0);
   await expect(bar).toContainText("08:00–13:00");
   await page.reload();
   await expect(
