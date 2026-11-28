@@ -4,7 +4,7 @@ import { login, users } from "./helpers";
 test("an employee offers extra work and the planner sees it on the schedule", async ({ page }) => {
   test.slow();
   await login(page, users.employee);
-  await page.goto("/profil");
+  await page.goto("/profil", { waitUntil: "networkidle" });
   const card = page.getByTestId("extra-work-card");
   await card.getByLabel("Jeg vil gerne have flere vagter").check();
   await card.getByLabel(/Højst ekstra timer/).fill("100");
