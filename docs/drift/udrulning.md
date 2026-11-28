@@ -30,7 +30,8 @@ Under **Authentication**:
 2. **URL Configuration**:
    - **Site URL**: webappens adresse fra Vercel, fx `https://turnus-test.vercel.app`. Sættes efter trin 4.
    - **Redirect URLs**: tilføj `https://turnus-test.vercel.app/**`.
-3. **Emails → Templates**: indsæt de danske skabeloner fra `supabase/templates/` med disse emner:
+3. **Multi-Factor**: slå **TOTP (App Authenticator)** til (både enroll og verify), så profiler kan kræve totrinsbekræftelse. Sæt **Minimum password length** til mindst 8. Virksomhedens egne regler for adgangskoder ligger på Opsætning.
+4. **Emails → Templates**: indsæt de danske skabeloner fra `supabase/templates/` med disse emner:
 
    | Skabelon        | Emne                         | Fil                 |
    | --------------- | ---------------------------- | ------------------- |

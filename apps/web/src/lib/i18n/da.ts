@@ -848,6 +848,53 @@ export const da = {
     saved: "Logoet er gemt.",
     removed: "Logoet er fjernet.",
   },
+  mfa: {
+    title: "Totrinsbekræftelse",
+    leadVerify: "Skriv koden fra din godkendelsesapp for at fortsætte.",
+    leadEnroll:
+      "Din profil kræver totrinsbekræftelse. Opsæt en godkendelsesapp (fx Microsoft Authenticator eller Google Authenticator) for at fortsætte.",
+    start: "Opsæt godkendelsesapp",
+    scan: "Scan koden med appen, eller skriv nøglen ind i appen.",
+    secret: "Nøgle",
+    qrAlt: "QR-kode til godkendelsesappen",
+    code: "Kode fra appen",
+    verify: "Bekræft kode",
+    invalidCode: "Koden passer ikke. Skriv den nyeste kode fra appen.",
+    signOut: "Log ud",
+    profileOn: "Totrinsbekræftelse er slået til.",
+    profileOff: "Totrinsbekræftelse er ikke slået til.",
+    profileHelp:
+      "Med totrinsbekræftelse skal du både bruge din adgangskode eller et login-link og en kode fra en app på din telefon. Din virksomhed kan kræve det for nogle profiler.",
+    enable: "Slå totrinsbekræftelse til",
+    remove: "Slå totrinsbekræftelse fra",
+    removed: "Totrinsbekræftelse er slået fra.",
+    requiredCannotRemove: "Din profil kræver totrinsbekræftelse, så den kan ikke slås fra.",
+    requireLabel: "Kræv totrinsbekræftelse",
+    requireHelp:
+      "Brugere med profilen skal logge ind med en kode fra en godkendelsesapp. Indtil de har gjort det, giver profilen ingen rettigheder.",
+    saveRequire: "Gem krav om totrinsbekræftelse",
+  },
+  password: {
+    title: "Adgangskode",
+    help: "Med en adgangskode kan du logge ind uden at vente på et login-link. Virksomheden bestemmer, hvor lang den skal være.",
+    new: "Ny adgangskode",
+    repeat: "Gentag adgangskoden",
+    save: "Gem adgangskode",
+    saved: "Adgangskoden er gemt.",
+    tooShort: (n: number) => `Adgangskoden skal være mindst ${n} tegn.`,
+    needMixed: "Adgangskoden skal indeholde både bogstaver og tal.",
+    tooLong: "Adgangskoden må højst være 72 tegn.",
+    same: "Vælg en anden adgangskode end den, du har nu.",
+    mismatch: "De to adgangskoder er ikke ens.",
+    rule: (n: number, mixed: boolean) =>
+      `Mindst ${n} tegn${mixed ? " med både bogstaver og tal" : ""}.`,
+    policyTitle: "Adgangskoder",
+    policyHelp:
+      "Reglerne gælder, når en bruger vælger en adgangskode. Er brugeren i flere virksomheder, gælder de strengeste regler.",
+    minLength: "Mindste længde (tegn)",
+    requireMixed: "Kræv både bogstaver og tal",
+    savePolicy: "Gem regler for adgangskoder",
+  },
   chooseOrganization: {
     title: "Vælg virksomhed",
     lead: (email: string) =>

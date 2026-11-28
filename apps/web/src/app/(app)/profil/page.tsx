@@ -14,6 +14,7 @@ import { CelebrationsToggle } from "@/components/dashboard/celebrations-toggle";
 import { NotificationsCard } from "@/components/notifications/notifications-card";
 import { CalendarFeedCard } from "@/components/notifications/calendar-feed-card";
 import { hasAny } from "@/lib/permissions";
+import { SecurityCard } from "@/components/security/security-card";
 
 export const metadata: Metadata = { title: "Min profil" };
 
@@ -42,6 +43,18 @@ export default async function ProfilePage() {
       .is("archived_at", null)
       .maybeSingle(),
   ]);
+  const [{ data: policy }, { data: mfaRequired }, { data: factors }] = await Promise.all([
+    supabase.rpc("my_password_policy").single(),
+    supabase.rpc("my_mfa_required"),
+    supabase.auth.mfa.listFactors(),
+  ]);
+  const security = (
+    <SecurityCard
+      policy={policy ?? { min_length: 10, require_mixed: true }}
+      mfaOn={(factors?.totp ?? []).some((f) => f.status === "verified")}
+      mfaRequired={mfaRequired === true}
+    />
+  );
   const notifications = (
     <NotificationsCard
       vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
@@ -57,7 +70,10 @@ export default async function ProfilePage() {
           title={da.nav.myProfile}
           lead="Din bruger er ikke knyttet til en medarbejder."
         />
-        <div className="grid gap-6 md:grid-cols-2">{notifications}</div>
+        <div className="grid gap-6 md:grid-cols-2">
+          {notifications}
+          {security}
+        </div>
       </>
     );
   }
@@ -137,6 +153,7 @@ export default async function ProfilePage() {
         </Card>
         {notifications}
         <CalendarFeedCard activeSince={feed?.created_at ?? null} />
+        {security}
       </div>
     </>
   );

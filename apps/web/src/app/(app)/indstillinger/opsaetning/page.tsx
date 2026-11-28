@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PasswordPolicyForm } from "@/components/settings/password-policy-form";
 import { HelpTip } from "@/components/help/help";
 import { SubmitButton } from "@/components/form";
 import Link from "next/link";
@@ -81,7 +82,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -437,6 +438,20 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <EmployeeGroups groups={groupRows ?? []} />
+          </CardContent>
+        </Card>
+        <Card data-testid="password-policy">
+          <CardHeader>
+            <CardTitle>
+              {da.password.policyTitle}
+              <HelpTip>{da.password.policyHelp}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PasswordPolicyForm
+              minLength={norm?.password_min_length ?? 10}
+              requireMixed={norm?.password_require_mixed ?? true}
+            />
           </CardContent>
         </Card>
         <Card data-testid="competences-card">

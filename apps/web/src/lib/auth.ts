@@ -27,6 +27,8 @@ export type AppContext = {
   isPlatformAdmin: boolean;
   /** Employees whose time this user approves personally ("Godkendes af"). */
   timeApproverOf: string[];
+  /** The profile requires two-step login and this session has not done it. */
+  mfaPending: boolean;
 };
 
 /**
@@ -45,7 +47,7 @@ export const getAppContext = cache(async (): Promise<AppContext | null> => {
   const { data: memberships, error } = await supabase
     .from("membership")
     .select(
-      "organization:organization_id (id, name, timezone), profile:permission_profile!membership_profile_fk (id, name, is_owner)",
+      "organization:organization_id (id, name, timezone), profile:permission_profile!membership_profile_fk (id, name, is_owner, requires_mfa)",
     )
     .eq("user_id", userId);
   if (error) throw error;
@@ -99,6 +101,7 @@ export const getAppContext = cache(async (): Promise<AppContext | null> => {
     organizations: usable.map((m) => ({ id: m.organization!.id, name: m.organization!.name })),
     isPlatformAdmin: platform === true,
     timeApproverOf: approvees ?? [],
+    mfaPending: active.profile!.requires_mfa && claims.aal !== "aal2",
   };
 });
 
@@ -113,6 +116,8 @@ export async function requireContext(anyOf?: readonly PermissionKey[]): Promise<
     const { data } = await supabase.auth.getClaims();
     redirect(data?.claims ? "/ingen-adgang" : "/login");
   }
+  // Rights wait for the second step (the database grants nothing until then).
+  if (ctx.mfaPending) redirect("/totrin");
   if (anyOf && !hasAny(ctx.permissions, anyOf)) redirect("/oversigt?adgang=nej");
   return ctx;
 }
