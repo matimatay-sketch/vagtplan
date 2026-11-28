@@ -23,6 +23,7 @@ import { CustomRulesForm } from "@/components/settings/custom-rules";
 import {
   ArchiveDeviationReasonButton,
   AutoStampOutForm,
+  TimeLockForm,
   DeviationReasonForm,
   DeviationThresholdForm,
 } from "@/components/settings/deviation-reasons";
@@ -80,7 +81,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -273,6 +274,13 @@ export default async function SettingsPage() {
                 <HelpTip>{da.autoStampOut.help}</HelpTip>
               </h3>
               <AutoStampOutForm hours={norm?.auto_stamp_out_hours ?? null} />
+            </section>
+            <section className="grid gap-3 border-t pt-4" aria-labelledby="time-lock-title">
+              <h3 id="time-lock-title" className="flex items-center gap-1 font-semibold">
+                {da.timeLock.title}
+                <HelpTip>{da.timeLock.help}</HelpTip>
+              </h3>
+              <TimeLockForm date={norm?.time_locked_before ?? null} />
             </section>
             <section className="grid gap-3 border-t pt-4" aria-labelledby="custom-rules-title">
               <h3 id="custom-rules-title" className="flex items-center gap-1 font-semibold">

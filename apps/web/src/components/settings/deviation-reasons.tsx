@@ -13,6 +13,7 @@ import {
   saveDeviationReasonAction,
   saveDeviationThresholdAction,
   saveAutoStampOutAction,
+  saveTimeLockAction,
 } from "@/lib/actions/settings";
 import { initialActionState } from "@/lib/actions/state";
 import { SITUATIONS, type DeviationReason } from "@/lib/domain/deviation";
@@ -40,6 +41,21 @@ export function DeviationThresholdForm({ minutes }: { minutes: number }) {
         />
       </Field>
       <SubmitButton variant="outline">{t.saveThreshold}</SubmitButton>
+      {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+    </form>
+  );
+}
+
+/** "Lås registreringer før" (Regelhåndtering). */
+export function TimeLockForm({ date }: { date: string | null }) {
+  const [state, action] = useActionState(saveTimeLockAction, initialActionState);
+  const l = da.timeLock;
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
+      <Field label={l.date} htmlFor="time_locked_before" error={state.errors?.time_locked_before}>
+        <Input type="date" {...fieldProps("time_locked_before", state, date ?? "")} />
+      </Field>
+      <SubmitButton variant="outline">{l.save}</SubmitButton>
       {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
     </form>
   );

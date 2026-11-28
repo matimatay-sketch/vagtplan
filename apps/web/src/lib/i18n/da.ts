@@ -780,6 +780,13 @@ export const da = {
         `${perms === 1 ? "1 rettighed" : `${perms} rettigheder`} · ${users === 1 ? "1 bruger" : `${users} brugere`}`,
     },
   },
+  timeLock: {
+    title: "Lås registreringer",
+    help: "Registreringer med start før datoen kan hverken oprettes eller rettes, fx tiden før I begyndte med Turnus eller en periode, der er afleveret til løn. Tomt felt betyder ingen lås.",
+    date: "Lås registreringer før",
+    save: "Gem låsedato",
+    locked: "Registreringer før låsedatoen kan ikke oprettes eller ændres.",
+  },
   gdpr: {
     download: "Hent alle data (GDPR)",
     help: "Alle oplysninger, Turnus har om medarbejderen, som én fil: stamdata, kontrakter, vagter, tid, fravær, kørsel, løn og egne beskeder.",
@@ -1436,6 +1443,7 @@ export const da = {
         "Turnus skal kende din placering for at stemple. Slå placering til, og prøv igen.",
       no_workplace:
         "Du er ikke tilknyttet en arbejdsplads, så du kan ikke stemple. Kontakt din leder.",
+      time_locked: "Tidspunktet ligger før låsedatoen, så stemplingen er ikke registreret.",
       unknown: "Stemplingen kunne ikke registreres.",
     } as Record<string, string>,
     missingTitle: "Mangler registrering",

@@ -317,3 +317,23 @@ export async function saveAutoStampOutAction(
   revalidateSettings();
   return { ok: true, message: da.common.saved };
 }
+
+/** Registrations starting before this date are locked (empty = no lock). */
+export async function saveTimeLockAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ctx = await requireContext(["settings.manage"]);
+  const raw = String(formData.get("time_locked_before") ?? "").trim();
+  if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw))
+    return { errors: { time_locked_before: da.validation.invalidDate } };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("organization_settings")
+    .update({ time_locked_before: raw || null })
+    .eq("organization_id", ctx.organization.id);
+  if (error) return { message: dbErrorMessage(error) };
+  revalidateSettings();
+  revalidatePath("/tid", "layout");
+  return { ok: true, message: da.common.saved };
+}

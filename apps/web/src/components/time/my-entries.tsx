@@ -1,6 +1,15 @@
 "use client";
 import { useCallback, useState, useTransition } from "react";
-import { AlertTriangle, CheckCheck, CloudOff, Info, MapPin, Plus, Tags } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCheck,
+  CloudOff,
+  Info,
+  MapPin,
+  Plus,
+  StickyNote,
+  Tags,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { completeAsPlannedAction } from "@/lib/actions/time";
@@ -88,6 +97,12 @@ export function RowDetails({
           {da.deviationReasons.badge(name)}
         </span>
       ))}
+      {row.note ? (
+        <span className="inline-flex items-center gap-1 text-foreground" data-testid="row-note">
+          <StickyNote className="size-3" aria-hidden />
+          {row.note}
+        </span>
+      ) : null}
       {row.autoClosed ? (
         <span
           className="rounded bg-warning/25 px-1 font-medium text-warning-foreground"
