@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeftRight, CalendarPlus, CalendarX, Car, MessageSquareWarning } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarCog,
+  CalendarPlus,
+  CalendarX,
+  Car,
+  MessageSquareWarning,
+} from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { DecisionButtons } from "@/components/activities/decision-buttons";
 import { requireContext } from "@/lib/auth";
@@ -73,6 +80,15 @@ export default async function ActivitiesPage() {
         .eq("organization_id", ctx.organization.id)
         .eq("status", "pending"),
     ]);
+  // Releases and other times the employees ask for (RLS: the department's planners).
+  const { data: shiftRequests } = await supabase
+    .from("shift_request")
+    .select(
+      "id, kind, new_start_at, new_end_at, note, shift:shift_id (start_at, end_at, label), employee:employee!shift_request_organization_id_employee_id_fkey (first_name, last_name), department:department!shift_request_organization_id_department_id_fkey (name)",
+    )
+    .eq("organization_id", ctx.organization.id)
+    .eq("status", "requested")
+    .order("created_at");
   const swapIds = (waiting ?? []).filter((w) => w.kind === "swap").map((w) => w.id);
   const cancellations = (waiting ?? []).filter((w) => w.kind === "cancellation");
   const { data: swaps } = swapIds.length
@@ -83,6 +99,7 @@ export default async function ActivitiesPage() {
   const tiles = [
     { key: "openShifts", icon: CalendarPlus, n: (openRequests ?? []).length, href: "#ledige" },
     { key: "swaps", icon: ArrowLeftRight, n: swapsToDecide.length, href: "#bytte" },
+    { key: "changes", icon: CalendarCog, n: (shiftRequests ?? []).length, href: "#aendringer" },
     { key: "cancellations", icon: MessageSquareWarning, n: cancellations.length, href: "#afbud" },
     { key: "absence", icon: CalendarX, n: (absences ?? []).length, href: "#fravaer" },
     { key: "expenses", icon: Car, n: expenseCount ?? 0, href: "/tid/godkend#udlaeg" },
@@ -93,7 +110,7 @@ export default async function ActivitiesPage() {
     <>
       <PageHeader title={t.title} help={t.help} />
       <ul
-        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
         data-testid="activity-tiles"
       >
         {tiles.map((x) => (
@@ -139,6 +156,39 @@ export default async function ActivitiesPage() {
                 <DecisionButtons kind="open_shift" id={r.id} label={t.asksFor(name(r.employee))} />
               </li>
             ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {(shiftRequests ?? []).length ? (
+        <section id="aendringer" className="mb-8 grid gap-3" aria-labelledby="aendringer-h">
+          <h2 id="aendringer-h" className="flex items-center gap-2 text-base font-semibold">
+            <CalendarCog className="size-4 text-primary" aria-hidden /> {t.tiles.changes}
+          </h2>
+          <ul className="grid gap-3 md:grid-cols-2" data-testid="shift-requests">
+            {(shiftRequests ?? []).map((r) => {
+              const who = name(r.employee);
+              const text =
+                r.kind === "release"
+                  ? da.shiftRequests.leaderRelease(who)
+                  : da.shiftRequests.leaderChange(who, timeRange(r.new_start_at!, r.new_end_at!));
+              return (
+                <li key={r.id} className="grid gap-3 rounded-xl border bg-card p-4">
+                  {r.shift ? (
+                    <ShiftLine
+                      start={r.shift.start_at}
+                      end={r.shift.end_at}
+                      place={[r.department?.name, r.shift.label].filter(Boolean).join(" · ")}
+                    />
+                  ) : null}
+                  <p className="text-sm">{text}</p>
+                  {r.note ? (
+                    <p className="rounded-lg bg-muted px-3 py-2 text-sm">{r.note}</p>
+                  ) : null}
+                  <DecisionButtons kind="shift_request" id={r.id} label={text} />
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

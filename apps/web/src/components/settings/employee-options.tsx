@@ -2,7 +2,9 @@
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { HelpTip } from "@/components/help/help";
-import { setEmployeeOptionAction } from "@/lib/actions/workplaces";
+import { saveReleaseMinDaysAction, setEmployeeOptionAction } from "@/lib/actions/workplaces";
+import { Field } from "@/components/form";
+import { Input } from "@/components/ui/input";
 import { initialActionState } from "@/lib/actions/state";
 import { da } from "@/lib/i18n/da";
 
@@ -49,5 +51,32 @@ export function EmployeeOptionToggle({
       </div>
       {state.ok ? null : <FormMessage state={state} />}
     </div>
+  );
+}
+
+/** "Ingen frigivelse inden for … dage før vagten". */
+export function ReleaseMinDaysForm({ days }: { days: number }) {
+  const [state, action] = useActionState(saveReleaseMinDaysAction, initialActionState);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
+      <Field
+        label={da.shiftRequests.minDays}
+        htmlFor="release_min_days"
+        error={state.errors?.release_min_days}
+        help={da.shiftRequests.minDaysHelp}
+      >
+        <Input
+          id="release_min_days"
+          name="release_min_days"
+          type="number"
+          min={0}
+          max={60}
+          className="w-24"
+          defaultValue={days}
+        />
+      </Field>
+      <SubmitButton variant="outline">{da.shiftRequests.saveMinDays}</SubmitButton>
+      {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+    </form>
   );
 }

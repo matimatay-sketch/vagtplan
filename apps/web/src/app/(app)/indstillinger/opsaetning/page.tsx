@@ -27,7 +27,7 @@ import {
   DeviationThresholdForm,
 } from "@/components/settings/deviation-reasons";
 import { LazyDetails } from "@/components/lazy-details";
-import { EmployeeOptionToggle } from "@/components/settings/employee-options";
+import { EmployeeOptionToggle, ReleaseMinDaysForm } from "@/components/settings/employee-options";
 import { EmployeeGroups } from "@/components/settings/employee-groups";
 import { LogoForm } from "@/components/settings/logo-form";
 import { loadLogos } from "@/lib/logo";
@@ -80,7 +80,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -465,6 +465,7 @@ export default async function SettingsPage() {
                 {da.employeeOptions.workplaces(workplaceCount ?? 0)}
               </Link>
             </EmployeeOptionToggle>
+            <ReleaseMinDaysForm days={norm?.release_min_days ?? 0} />
             <p className="text-muted-foreground">{da.employeeOptions.notice}</p>
           </CardContent>
         </Card>

@@ -45,6 +45,7 @@ export function DepartmentMessagingForm({
   availability,
   organizationAvailability,
   openShiftApproval = true,
+  releaseApproval = true,
 }: {
   id: string;
   name: string;
@@ -54,6 +55,7 @@ export function DepartmentMessagingForm({
   availability: boolean | null;
   organizationAvailability: boolean;
   openShiftApproval?: boolean;
+  releaseApproval?: boolean;
 }) {
   const [state, action] = useActionState(updateDepartmentMessagingAction, initialActionState);
   const t = da.departments;
@@ -75,6 +77,14 @@ export function DepartmentMessagingForm({
           defaultChecked={openShiftApproval}
         />
         {da.openShifts.requireApproval}
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          id={`dm-${id}-release`}
+          name="release_requires_approval"
+          defaultChecked={releaseApproval}
+        />
+        {da.shiftRequests.requireApproval}
       </label>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox id={`dm-${id}-email`} name="message_email" defaultChecked={messageEmail} />

@@ -29,6 +29,8 @@ import { loadOpenShiftsForMe } from "@/lib/schedule/open-shifts";
 import { AvailabilityForm } from "./availability-form";
 import {
   CancellationButton,
+  PendingShiftRequest,
+  ShiftRequestButton,
   SwapButton,
   type Colleague,
   type ColleagueShift,
@@ -126,6 +128,13 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
     }));
   const swapOf = new Map((openSwaps ?? []).map((w) => [w.shift_id, w.target_employee_id]));
   const cancelled = new Set((openCancellations ?? []).map((c) => c.shift_id));
+  // Own release/change requests waiting for the leader.
+  const { data: openRequests } = await supabase
+    .from("shift_request")
+    .select("id, shift_id, kind")
+    .eq("employee_id", ctx.employee.id)
+    .eq("status", "requested");
+  const requestOf = new Map((openRequests ?? []).map((r) => [r.shift_id, r]));
   const colleagueName = (employeeId: string) =>
     [...colleaguesIn.values()].flat().find((c) => c.employee_id === employeeId)?.name ?? "";
   const total = mine
@@ -236,6 +245,11 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
                             >
                               {da.cancellation.reported}
                             </span>
+                          ) : requestOf.has(s.id) ? (
+                            <PendingShiftRequest
+                              id={requestOf.get(s.id)!.id}
+                              kind={requestOf.get(s.id)!.kind}
+                            />
                           ) : swapOf.has(s.id) ? (
                             <span
                               className="rounded bg-card px-2 py-0.5 text-xs font-medium text-foreground"
@@ -252,6 +266,7 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
                                   (c) => c.department_id === s.department_id,
                                 )}
                               />
+                              <ShiftRequestButton shift={s} />
                               <CancellationButton shift={s} />
                             </>
                           )

@@ -393,14 +393,14 @@ isOneToOne: false
                   ]
                 },"department": {
                   Row: {
-                    "archived_at": string | null,"availability_enabled": boolean | null,"created_at": string,"id": string,"message_email": boolean,"name": string,"open_shift_requires_approval": boolean,"organization_id": string,"posting_defaults": NonNullable<Json>,"swap_requires_approval": boolean
+                    "archived_at": string | null,"availability_enabled": boolean | null,"created_at": string,"id": string,"message_email": boolean,"name": string,"open_shift_requires_approval": boolean,"organization_id": string,"posting_defaults": NonNullable<Json>,"release_requires_approval": boolean,"swap_requires_approval": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"availability_enabled"?: boolean | null,"created_at"?: string,"id"?: string,"message_email"?: boolean,"name": string,"open_shift_requires_approval"?: boolean,"organization_id": string,"posting_defaults"?: NonNullable<Json>,"swap_requires_approval"?: boolean
+                    "archived_at"?: string | null,"availability_enabled"?: boolean | null,"created_at"?: string,"id"?: string,"message_email"?: boolean,"name": string,"open_shift_requires_approval"?: boolean,"organization_id": string,"posting_defaults"?: NonNullable<Json>,"release_requires_approval"?: boolean,"swap_requires_approval"?: boolean
                   }
                   Update: {
-                    "archived_at"?: string | null,"availability_enabled"?: boolean | null,"created_at"?: string,"id"?: string,"message_email"?: boolean,"name"?: string,"open_shift_requires_approval"?: boolean,"organization_id"?: string,"posting_defaults"?: NonNullable<Json>,"swap_requires_approval"?: boolean
+                    "archived_at"?: string | null,"availability_enabled"?: boolean | null,"created_at"?: string,"id"?: string,"message_email"?: boolean,"name"?: string,"open_shift_requires_approval"?: boolean,"organization_id"?: string,"posting_defaults"?: NonNullable<Json>,"release_requires_approval"?: boolean,"swap_requires_approval"?: boolean
                   }
                   Relationships: [
                     {
@@ -933,14 +933,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"logo_path": string | null,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"organization_id": string,"rule_handling": NonNullable<Json>,"updated_at": string
+                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"logo_path": string | null,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"organization_id": string,"release_min_days": number,"rule_handling": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id": string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id": string,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id"?: string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id"?: string,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1557,6 +1557,44 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"shift_request": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"department_id": string,"employee_id": string,"id": string,"kind": Database["public"]['Enums']["shift_request_kind"],"new_end_at": string | null,"new_start_at": string | null,"note": string | null,"organization_id": string,"shift_id": string,"status": Database["public"]['Enums']["open_shift_request_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"department_id": string,"employee_id": string,"id"?: string,"kind": Database["public"]['Enums']["shift_request_kind"],"new_end_at"?: string | null,"new_start_at"?: string | null,"note"?: string | null,"organization_id": string,"shift_id": string,"status"?: Database["public"]['Enums']["open_shift_request_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"department_id"?: string,"employee_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["shift_request_kind"],"new_end_at"?: string | null,"new_start_at"?: string | null,"note"?: string | null,"organization_id"?: string,"shift_id"?: string,"status"?: Database["public"]['Enums']["open_shift_request_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_request_organization_id_department_id_fkey"
+      columns: ["organization_id","department_id"]
+isOneToOne: false
+      referencedRelation: "department"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "shift_request_organization_id_employee_id_fkey"
+      columns: ["organization_id","employee_id"]
+isOneToOne: false
+      referencedRelation: "employee"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "shift_request_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_request_shift_id_fkey"
+      columns: ["shift_id"]
+isOneToOne: false
+      referencedRelation: "shift"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shift_swap": {
                   Row: {
                     "completed_at": string | null,"conversation_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"department_id": string,"id": string,"note": string | null,"organization_id": string,"requester_employee_id": string,"requires_approval": boolean,"responded_at": string | null,"shift_id": string,"status": Database["public"]['Enums']["swap_status"],"target_employee_id": string,"target_shift_id": string | null
@@ -1944,6 +1982,9 @@ isOneToOne: false
 "decide_open_shift_request":
 { Args: { "p_actor": string,"p_approve": boolean,"p_id": string }; Returns: undefined
                            },
+"decide_shift_request":
+{ Args: { "p_actor": string,"p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
 "email_claim":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,"email": string,"id": string,"kind": string,"payload": Json
@@ -2087,6 +2128,9 @@ isOneToOne: false
 "report_shift_cancellation":
 { Args: { "p_reason": string,"p_shift_id": string }; Returns: string
                            },
+"request_shift_change":
+{ Args: { "p_kind": Database["public"]['Enums']["shift_request_kind"],"p_new_end_at"?: string,"p_new_start_at"?: string,"p_note"?: string,"p_shift_id": string }; Returns: string
+                           },
 "run_auto_stamp_out":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2191,10 +2235,13 @@ isOneToOne: false
                            },
 "withdraw_open_shift_request":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"withdraw_shift_request":
+{ Args: { "p_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "absence_status": "requested"|"approved"|"rejected"|"cancelled","agreement_kind": "base"|"agreement"|"local","agreement_version_status": "draft"|"published"|"archived","availability_kind": "unavailable"|"available"|"wish_off"|"wish_work","cancellation_status": "open"|"resolved"|"withdrawn","leave_posting_kind": "accrual"|"usage"|"reversal"|"transfer"|"payout"|"adjustment","message_kind": "text"|"swap"|"cancellation"|"system"|"reminder","open_shift_request_status": "requested"|"approved"|"rejected"|"withdrawn","pay_form": "hourly"|"monthly","pay_frequency": "weekly"|"biweekly"|"monthly","pay_period_status": "open"|"closed","permission_scope": "departments"|"organization","shift_kind": "work"|"on_call","shift_status": "draft"|"published","supplement_amount_type": "per_hour"|"fixed"|"percent","swap_status": "proposed"|"accepted"|"completed"|"declined"|"rejected"|"cancelled","time_entry_kind": "work"|"on_call"|"call_out","time_entry_source": "stamp"|"planned"|"manual","time_entry_status": "open"|"pending"|"approved"
+            "absence_status": "requested"|"approved"|"rejected"|"cancelled","agreement_kind": "base"|"agreement"|"local","agreement_version_status": "draft"|"published"|"archived","availability_kind": "unavailable"|"available"|"wish_off"|"wish_work","cancellation_status": "open"|"resolved"|"withdrawn","leave_posting_kind": "accrual"|"usage"|"reversal"|"transfer"|"payout"|"adjustment","message_kind": "text"|"swap"|"cancellation"|"system"|"reminder","open_shift_request_status": "requested"|"approved"|"rejected"|"withdrawn","pay_form": "hourly"|"monthly","pay_frequency": "weekly"|"biweekly"|"monthly","pay_period_status": "open"|"closed","permission_scope": "departments"|"organization","shift_kind": "work"|"on_call","shift_request_kind": "release"|"change","shift_status": "draft"|"published","supplement_amount_type": "per_hour"|"fixed"|"percent","swap_status": "proposed"|"accepted"|"completed"|"declined"|"rejected"|"cancelled","time_entry_kind": "work"|"on_call"|"call_out","time_entry_source": "stamp"|"planned"|"manual","time_entry_status": "open"|"pending"|"approved"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2310,7 +2357,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "absence_status": ["requested", "approved", "rejected", "cancelled"],"agreement_kind": ["base", "agreement", "local"],"agreement_version_status": ["draft", "published", "archived"],"availability_kind": ["unavailable", "available", "wish_off", "wish_work"],"cancellation_status": ["open", "resolved", "withdrawn"],"leave_posting_kind": ["accrual", "usage", "reversal", "transfer", "payout", "adjustment"],"message_kind": ["text", "swap", "cancellation", "system", "reminder"],"open_shift_request_status": ["requested", "approved", "rejected", "withdrawn"],"pay_form": ["hourly", "monthly"],"pay_frequency": ["weekly", "biweekly", "monthly"],"pay_period_status": ["open", "closed"],"permission_scope": ["departments", "organization"],"shift_kind": ["work", "on_call"],"shift_status": ["draft", "published"],"supplement_amount_type": ["per_hour", "fixed", "percent"],"swap_status": ["proposed", "accepted", "completed", "declined", "rejected", "cancelled"],"time_entry_kind": ["work", "on_call", "call_out"],"time_entry_source": ["stamp", "planned", "manual"],"time_entry_status": ["open", "pending", "approved"]
+            "absence_status": ["requested", "approved", "rejected", "cancelled"],"agreement_kind": ["base", "agreement", "local"],"agreement_version_status": ["draft", "published", "archived"],"availability_kind": ["unavailable", "available", "wish_off", "wish_work"],"cancellation_status": ["open", "resolved", "withdrawn"],"leave_posting_kind": ["accrual", "usage", "reversal", "transfer", "payout", "adjustment"],"message_kind": ["text", "swap", "cancellation", "system", "reminder"],"open_shift_request_status": ["requested", "approved", "rejected", "withdrawn"],"pay_form": ["hourly", "monthly"],"pay_frequency": ["weekly", "biweekly", "monthly"],"pay_period_status": ["open", "closed"],"permission_scope": ["departments", "organization"],"shift_kind": ["work", "on_call"],"shift_request_kind": ["release", "change"],"shift_status": ["draft", "published"],"supplement_amount_type": ["per_hour", "fixed", "percent"],"swap_status": ["proposed", "accepted", "completed", "declined", "rejected", "cancelled"],"time_entry_kind": ["work", "on_call", "call_out"],"time_entry_source": ["stamp", "planned", "manual"],"time_entry_status": ["open", "pending", "approved"]
           }
         }
 } as const

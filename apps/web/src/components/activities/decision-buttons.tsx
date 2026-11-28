@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { decideOpenShiftRequestAction } from "@/lib/actions/open-shifts";
 import { decideAbsenceAction } from "@/lib/actions/absence";
+import { decideShiftRequestAction } from "@/lib/actions/shift-requests";
 import { da } from "@/lib/i18n/da";
 
 const t = da.activities;
@@ -16,7 +17,7 @@ export function DecisionButtons({
   id,
   label,
 }: {
-  kind: "open_shift" | "absence";
+  kind: "open_shift" | "absence" | "shift_request";
   id: string;
   /** For screen readers: what is decided. */
   label: string;
@@ -28,7 +29,9 @@ export function DecisionButtons({
       const r =
         kind === "open_shift"
           ? await decideOpenShiftRequestAction(id, approve)
-          : await decideAbsenceAction(id, approve, "");
+          : kind === "shift_request"
+            ? await decideShiftRequestAction(id, approve)
+            : await decideAbsenceAction(id, approve, "");
       if (r.ok) toast.success(r.message);
       else toast.error(r.message);
       router.refresh();

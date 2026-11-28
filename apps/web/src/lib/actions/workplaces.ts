@@ -102,3 +102,21 @@ export async function setEmployeeOptionAction(
   revalidatePath("/oversigt");
   return { ok: true, message: da.common.saved };
 }
+
+/** No release of shifts closer to the start than this many days (0 = up to the start). */
+export async function saveReleaseMinDaysAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ctx = await requireContext(["settings.manage"]);
+  const p = z.coerce.number().int().min(0).max(60).safeParse(formData.get("release_min_days"));
+  if (!p.success) return { errors: { release_min_days: da.validation.invalidNumber } };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("organization_settings")
+    .update({ release_min_days: p.data })
+    .eq("organization_id", ctx.organization.id);
+  if (error) return { message: dbErrorMessage(error) };
+  revalidatePath("/indstillinger/opsaetning");
+  return { ok: true, message: da.common.saved };
+}
