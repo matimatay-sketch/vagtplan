@@ -1779,6 +1779,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wall_display": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"department_id": string,"id": string,"name": string,"organization_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"department_id": string,"id"?: string,"name": string,"organization_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"department_id"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_display_organization_id_department_id_fkey"
+      columns: ["organization_id","department_id"]
+isOneToOne: false
+      referencedRelation: "department"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "wall_display_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"webhook_delivery": {
                   Row: {
                     "attempts": number,"created_at": string,"delivered_at": string | null,"endpoint_id": string,"event": string,"id": string,"last_error": string | null,"last_status": number | null,"next_attempt_at": string,"organization_id": string,"payload": NonNullable<Json>,"status": string
@@ -1973,6 +1999,9 @@ isOneToOne: false
 "create_employee":
 { Args: { "p_birth_date": string,"p_department_id": string,"p_email"?: string,"p_employee_number": string,"p_first_name": string,"p_hired_on"?: string,"p_last_name": string,"p_phone"?: string,"p_school_obligated"?: boolean,"p_school_obligation_ends_on"?: string }; Returns: string
                            },
+"create_wall_display":
+{ Args: { "p_department_id": string,"p_name": string }; Returns: string
+                           },
 "decide_absence":
 { Args: { "p_approve": boolean,"p_id": string,"p_note": string,"p_usage": Json }; Returns: undefined
                            },
@@ -2004,6 +2033,9 @@ isOneToOne: false
                            },
 "end_impersonation":
 { Args: { "p_session": string }; Returns: undefined
+                           },
+"end_wall_display":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "impersonation_info":
 { Args: { "p_session": string }; Returns: {
@@ -2231,6 +2263,11 @@ isOneToOne: false
 "waiting_items":
 { Args: { "p_org": string }; Returns: {
               "conversation_id": string,"created_at": string,"id": string,"kind": string
+            }[]
+                           },
+"wall_display_lookup":
+{ Args: { "p_token": string }; Returns: {
+              "department_id": string,"department_name": string,"organization_id": string,"timezone": string
             }[]
                            },
 "webhook_claim":
