@@ -88,6 +88,14 @@ export function RowDetails({
           {da.deviationReasons.badge(name)}
         </span>
       ))}
+      {row.autoClosed ? (
+        <span
+          className="rounded bg-warning/25 px-1 font-medium text-warning-foreground"
+          data-testid="auto-closed"
+        >
+          {da.autoStampOut.badge}
+        </span>
+      ) : null}
       {row.stampPlaces.map((p) => (
         <span key={p.at} className="inline-flex items-center gap-1" data-testid="row-stamp-place">
           <MapPin className="size-3" aria-hidden />

@@ -780,6 +780,14 @@ export const da = {
         `${perms === 1 ? "1 rettighed" : `${perms} rettigheder`} · ${users === 1 ? "1 bruger" : `${users} brugere`}`,
     },
   },
+  autoStampOut: {
+    title: "Automatisk udstempling",
+    help: "Glemmer en medarbejder at stemple ud, lukker Turnus registreringen, når den har været åben i det antal timer. Sluttiden bliver vagtens planlagte slut, ellers starttidspunktet plus timerne. Registreringen markeres, så lederen kan rette den før godkendelse. Tomt felt = slået fra.",
+    hours: "Stempl automatisk ud efter (timer)",
+    save: "Gem automatisk udstempling",
+    invalid: "Skriv et antal timer fra 4 til 48, eller lad feltet være tomt.",
+    badge: "Automatisk stemplet ud",
+  },
   nextShift: {
     title: "Næste vagt",
     today: "i dag",

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deviationReasonSchema, deviationThresholdSchema } from "./deviation-reasons";
+import {
+  autoStampOutSchema,
+  deviationReasonSchema,
+  deviationThresholdSchema,
+} from "./deviation-reasons";
 
 const form = (entries: [string, string][]) => {
   const fd = new FormData();
@@ -77,5 +81,19 @@ describe("deviationThresholdSchema", () => {
     expect(deviationThresholdSchema.safeParse({ deviation_threshold_minutes: "300" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("autoStampOutSchema", () => {
+  it("is off when empty, and takes 4 to 48 hours", () => {
+    expect(autoStampOutSchema.parse({ auto_stamp_out_hours: "" })).toEqual({
+      auto_stamp_out_hours: null,
+    });
+    expect(autoStampOutSchema.parse({ auto_stamp_out_hours: "15" })).toEqual({
+      auto_stamp_out_hours: 15,
+    });
+    expect(autoStampOutSchema.safeParse({ auto_stamp_out_hours: "3" }).success).toBe(false);
+    expect(autoStampOutSchema.safeParse({ auto_stamp_out_hours: "49" }).success).toBe(false);
+    expect(autoStampOutSchema.safeParse({ auto_stamp_out_hours: "1,5" }).success).toBe(false);
   });
 });

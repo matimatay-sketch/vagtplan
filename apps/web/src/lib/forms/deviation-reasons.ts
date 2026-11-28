@@ -61,3 +61,14 @@ export const deviationThresholdSchema = z.object({
     .transform(Number)
     .pipe(z.number().int().min(0, t.thresholdInvalid).max(240, t.thresholdInvalid)),
 });
+
+/** "Stempl automatisk ud efter … timer": empty = off. */
+export const autoStampOutSchema = z.object({
+  auto_stamp_out_hours: z
+    .string()
+    .optional()
+    .transform((s) => (s ? s.trim() : ""))
+    .refine((s) => s === "" || /^\d{1,2}$/.test(s), da.autoStampOut.invalid)
+    .transform((s) => (s === "" ? null : Number(s)))
+    .refine((n) => n === null || (n >= 4 && n <= 48), da.autoStampOut.invalid),
+});

@@ -12,6 +12,7 @@ import {
   archiveDeviationReasonAction,
   saveDeviationReasonAction,
   saveDeviationThresholdAction,
+  saveAutoStampOutAction,
 } from "@/lib/actions/settings";
 import { initialActionState } from "@/lib/actions/state";
 import { SITUATIONS, type DeviationReason } from "@/lib/domain/deviation";
@@ -39,6 +40,36 @@ export function DeviationThresholdForm({ minutes }: { minutes: number }) {
         />
       </Field>
       <SubmitButton variant="outline">{t.saveThreshold}</SubmitButton>
+      {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+    </form>
+  );
+}
+
+/** "Stempl automatisk ud efter … timer" (Regelhåndtering). */
+export function AutoStampOutForm({ hours }: { hours: number | null }) {
+  const [state, action] = useActionState(saveAutoStampOutAction, initialActionState);
+  const a = da.autoStampOut;
+  return (
+    <form
+      action={action}
+      className="flex flex-wrap items-end gap-3"
+      noValidate
+      data-testid="auto-stamp-out-form"
+    >
+      <Field
+        label={a.hours}
+        htmlFor="auto_stamp_out_hours"
+        error={state.errors?.auto_stamp_out_hours}
+      >
+        <Input
+          type="number"
+          min={4}
+          max={48}
+          className="w-28"
+          {...fieldProps("auto_stamp_out_hours", state, hours === null ? "" : String(hours))}
+        />
+      </Field>
+      <SubmitButton variant="outline">{a.save}</SubmitButton>
       {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
     </form>
   );

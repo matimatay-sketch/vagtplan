@@ -13,7 +13,11 @@ import {
 } from "@/lib/forms/settings";
 import { customRulesSchema } from "@/lib/forms/custom-rules";
 import { groupsFromForm, scopeFromForm } from "@/lib/forms/scope";
-import { deviationReasonSchema, deviationThresholdSchema } from "@/lib/forms/deviation-reasons";
+import {
+  autoStampOutSchema,
+  deviationReasonSchema,
+  deviationThresholdSchema,
+} from "@/lib/forms/deviation-reasons";
 import type { Json } from "@/lib/supabase/database.types";
 import { da } from "@/lib/i18n/da";
 import { dbErrorMessage, formValues, type ActionState } from "./state";
@@ -291,5 +295,25 @@ export async function saveDeviationThresholdAction(
   if (!data?.length) return { message: da.common.notAllowed, values };
   revalidateSettings();
   revalidatePath("/tid", "layout");
+  return { ok: true, message: da.common.saved };
+}
+
+export async function saveAutoStampOutAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ctx = await requireContext(["settings.manage"]);
+  const values = formValues(formData);
+  const parsed = autoStampOutSchema.safeParse(values);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organization_settings")
+    .update(parsed.data)
+    .eq("organization_id", ctx.organization.id)
+    .select("organization_id");
+  if (error) return { message: dbErrorMessage(error), values };
+  if (!data?.length) return { message: da.common.notAllowed, values };
+  revalidateSettings();
   return { ok: true, message: da.common.saved };
 }
