@@ -26,17 +26,19 @@ export async function saveEmployeeGroupAction(
   if (!parsed.success)
     return { errors: { name: parsed.error.issues[0]!.message }, values: { name: "" } };
   const id = z.guid().safeParse(formData.get("id")).data;
+  const k = kind.parse(formData.get("kind") ?? "group");
+  const texts = k === "group" ? t : da.competences;
   const supabase = await createClient();
   const { data, error } = id
-    ? await supabase.from("employee_group").update({ name: parsed.data }).eq("id", id).select("id")
+    ? await supabase.from(TABLES[k]).update({ name: parsed.data }).eq("id", id).select("id")
     : await supabase
-        .from("employee_group")
+        .from(TABLES[k])
         .insert({ name: parsed.data, organization_id: ctx.organization.id })
         .select("id");
-  if (error) return { message: dbErrorMessage(error, { "23505": t.exists }) };
+  if (error) return { message: dbErrorMessage(error, { "23505": texts.exists }) };
   if (!data?.length) return { message: da.common.notAllowed };
   revalidate();
-  return { ok: true, message: id ? da.common.saved : t.created };
+  return { ok: true, message: id ? da.common.saved : texts.created };
 }
 
 /** Deletes (archives) a group; its employees lose it. */

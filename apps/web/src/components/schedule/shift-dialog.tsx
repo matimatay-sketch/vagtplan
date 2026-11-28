@@ -161,6 +161,7 @@ function ShiftForm({
     (values.norm_percent ? 1 : 0) +
     (values.norm_in_pay ? 1 : 0) +
     (supplements.length ? 1 : 0) +
+    (competences.length ? 1 : 0) +
     (postingRows.length ? 1 : 0);
   const [moreOpen, setMoreOpen] = useState(advancedCount > 0);
   const advancedError = Object.keys(state.errors ?? {}).some(
