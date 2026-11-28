@@ -780,6 +780,12 @@ export const da = {
         `${perms === 1 ? "1 rettighed" : `${perms} rettigheder`} · ${users === 1 ? "1 bruger" : `${users} brugere`}`,
     },
   },
+  gdpr: {
+    download: "Hent alle data (GDPR)",
+    help: "Alle oplysninger, Turnus har om medarbejderen, som én fil: stamdata, kontrakter, vagter, tid, fravær, kørsel, løn og egne beskeder.",
+    mine: "Hent mine data",
+    mineHelp: "Alle oplysninger, Turnus har om dig, som én fil (din ret til indsigt efter GDPR).",
+  },
   shiftRequests: {
     button: "Frigiv eller ændr",
     title: "Frigiv vagten eller bed om andre tider",

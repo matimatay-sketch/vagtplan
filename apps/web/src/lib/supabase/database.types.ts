@@ -1993,6 +1993,9 @@ isOneToOne: false
 "email_result":
 { Args: { "p_error": string,"p_id": string,"p_ok": boolean }; Returns: undefined
                            },
+"employee_data_export":
+{ Args: { "p_employee_id": string }; Returns: Json
+                           },
 "end_approval_substitute":
 { Args: { "p_id": string }; Returns: undefined
                            },

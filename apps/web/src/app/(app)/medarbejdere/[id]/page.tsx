@@ -359,6 +359,16 @@ export default async function EmployeePage({
                     groups={groups ?? []}
                     submitLabel={da.common.saveDetails}
                   />
+                  <div className="flex items-center gap-1 text-sm">
+                    <a
+                      href={`/medarbejdere/${employee.id}/data`}
+                      className="text-primary underline-offset-4 hover:underline"
+                      data-testid="download-employee-data"
+                    >
+                      {da.gdpr.download}
+                    </a>
+                    <HelpTip>{da.gdpr.help}</HelpTip>
+                  </div>
                   <DeleteEmployee
                     employeeId={employee.id}
                     name={`${employee.first_name} ${employee.last_name}`}

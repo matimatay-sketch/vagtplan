@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/help/help";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,6 +101,16 @@ export default async function ProfilePage() {
             ) : null}
             <div className="mt-4">
               <CelebrationsToggle initial={me.show_celebrations} />
+            </div>
+            <div className="mt-4 flex items-center gap-1 text-sm">
+              <a
+                href={`/medarbejdere/${ctx.employee.id}/data`}
+                className="text-primary underline-offset-4 hover:underline"
+                data-testid="download-my-data"
+              >
+                {da.gdpr.mine}
+              </a>
+              <HelpTip>{da.gdpr.mineHelp}</HelpTip>
             </div>
           </CardContent>
         </Card>
