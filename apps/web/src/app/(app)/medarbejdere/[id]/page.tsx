@@ -39,6 +39,8 @@ import {
 import { ageOn } from "@/lib/domain/age";
 import { contractStatus } from "@/lib/domain/contracts";
 import { addDays, todayIn } from "@/lib/domain/civil-date";
+import { loadHourBalances } from "@/lib/absence/hour-balances";
+import { AdjustHourBalance, HourBalanceTable } from "@/components/absence/hour-balances";
 import { formatDate, formatWeeklyHours, fullName } from "@/lib/format";
 import { da } from "@/lib/i18n/da";
 
@@ -184,6 +186,22 @@ export default async function EmployeePage({
     employee.employee_department[0]?.department_id ??
     null;
   const canInvite = canOnEmployee("employees.invite");
+  const canSeeHours =
+    canOnEmployee("absence.view") ||
+    canOnEmployee("absence.manage") ||
+    canOnEmployee("absence.approve");
+  const hourBalances = canSeeHours
+    ? await loadHourBalances(
+        supabase,
+        ctx,
+        {
+          id: employee.id,
+          name: `${employee.first_name} ${employee.last_name}`,
+          number: employee.employee_number,
+        },
+        today,
+      )
+    : [];
   const contracts = [...employee.contract].sort((a, b) => b.valid_from.localeCompare(a.valid_from));
   const latest = contracts[0];
   const defaultValidFrom = latest?.valid_to ? addDays(latest.valid_to, 1) : today;
@@ -317,6 +335,26 @@ export default async function EmployeePage({
                       />
                     </div>
                   </details>
+                ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {hourBalances.length ? (
+            <Card data-testid="employee-hour-balances">
+              <CardHeader>
+                <CardTitle>
+                  {da.hourBalances.title}
+                  <HelpTip>{da.hourBalances.help}</HelpTip>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <HourBalanceTable rows={hourBalances} />
+                {canOnEmployee("absence.manage") ? (
+                  <AdjustHourBalance
+                    employeeId={employee.id}
+                    accounts={hourBalances.map((h) => ({ id: h.id, name: h.name }))}
+                  />
                 ) : null}
               </CardContent>
             </Card>

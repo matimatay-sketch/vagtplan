@@ -685,6 +685,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"hour_account": {
+                  Row: {
+                    "absence_type": string | null,"archived_at": string | null,"code": string,"created_at": string,"id": string,"name": string,"organization_id": string,"pay_codes": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "absence_type"?: string | null,"archived_at"?: string | null,"code": string,"created_at"?: string,"id"?: string,"name": string,"organization_id": string,"pay_codes"?: (string)[]
+                  }
+                  Update: {
+                    "absence_type"?: string | null,"archived_at"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"pay_codes"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hour_account_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hour_posting": {
+                  Row: {
+                    "account_id": string,"created_at": string,"created_by": string | null,"employee_id": string,"id": string,"minutes": number,"note": string,"organization_id": string,"posted_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"created_at"?: string,"created_by"?: string | null,"employee_id": string,"id"?: string,"minutes": number,"note": string,"organization_id": string,"posted_on"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"created_at"?: string,"created_by"?: string | null,"employee_id"?: string,"id"?: string,"minutes"?: number,"note"?: string,"organization_id"?: string,"posted_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hour_posting_organization_id_account_id_fkey"
+      columns: ["organization_id","account_id"]
+isOneToOne: false
+      referencedRelation: "hour_account"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "hour_posting_organization_id_employee_id_fkey"
+      columns: ["organization_id","employee_id"]
+isOneToOne: false
+      referencedRelation: "employee"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "hour_posting_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"impersonation_session": {
                   Row: {
                     "admin_user_id": string,"ended_at": string | null,"id": string,"organization_id": string,"started_at": string,"target_employee_id": string,"target_user_id": string

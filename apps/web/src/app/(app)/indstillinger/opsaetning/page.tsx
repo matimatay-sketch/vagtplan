@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HourAccounts } from "@/components/absence/hour-balances";
 import { PasswordPolicyForm } from "@/components/settings/password-policy-form";
 import { HelpTip } from "@/components/help/help";
 import { SubmitButton } from "@/components/form";
@@ -104,6 +105,7 @@ export default async function SettingsPage() {
     { data: departmentRows },
     { data: groupRows },
     { data: competenceRows },
+    { data: hourAccounts },
   ] = await Promise.all([
     supabase
       .from("deviation_reason")
@@ -130,6 +132,12 @@ export default async function SettingsPage() {
     supabase
       .from("competence")
       .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("hour_account")
+      .select("id, name, pay_codes, absence_type")
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("name"),
@@ -438,6 +446,17 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <EmployeeGroups groups={groupRows ?? []} />
+          </CardContent>
+        </Card>
+        <Card data-testid="hour-accounts">
+          <CardHeader>
+            <CardTitle>
+              {da.hourBalances.title}
+              <HelpTip>{da.hourBalances.settingsHelp}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <HourAccounts accounts={hourAccounts ?? []} />
           </CardContent>
         </Card>
         <Card data-testid="password-policy">
