@@ -15,6 +15,7 @@ import { NotificationsCard } from "@/components/notifications/notifications-card
 import { CalendarFeedCard } from "@/components/notifications/calendar-feed-card";
 import { hasAny } from "@/lib/permissions";
 import { SecurityCard } from "@/components/security/security-card";
+import { ExtraWorkCard } from "@/components/profile/extra-work-card";
 
 export const metadata: Metadata = { title: "Min profil" };
 
@@ -80,7 +81,7 @@ export default async function ProfilePage() {
   const { data: me } = await supabase
     .from("employee")
     .select(
-      "employee_number, first_name, last_name, email, phone, birth_date, school_obligated, show_celebrations, employee_department (is_primary, department!employee_department_organization_id_department_id_fkey (name)), contract (id, valid_from, valid_to, pay_form, weekly_norm_minutes, agreement:agreement_id (name))",
+      "employee_number, first_name, last_name, email, phone, birth_date, school_obligated, show_celebrations, wants_extra_work, extra_work_max_minutes, employee_department (is_primary, department!employee_department_organization_id_department_id_fkey (name)), contract (id, valid_from, valid_to, pay_form, weekly_norm_minutes, agreement:agreement_id (name))",
     )
     .eq("id", ctx.employee.id)
     .single();
@@ -153,6 +154,7 @@ export default async function ProfilePage() {
         </Card>
         {notifications}
         <CalendarFeedCard activeSince={feed?.created_at ?? null} />
+        <ExtraWorkCard wants={me.wants_extra_work} maxMinutes={me.extra_work_max_minutes} />
         {security}
       </div>
     </>

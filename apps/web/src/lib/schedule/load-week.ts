@@ -89,6 +89,8 @@ export type BoardEmployee = {
   agreementIds: string[];
   /** Violations not tied to a single shift (weekly rest, averages …). */
   violations: BoardViolation[];
+  /** The employee would like more shifts (and at most this many extra minutes a week). */
+  extraWork: { maxMinutes: number | null } | null;
 };
 
 export type BoardAbsence = {
@@ -164,7 +166,7 @@ export async function loadWeek(
     supabase
       .from("employee_department")
       .select(
-        "employee:employee!employee_department_organization_id_employee_id_fkey (id, first_name, last_name, birth_date, archived_at)",
+        "employee:employee!employee_department_organization_id_employee_id_fkey (id, first_name, last_name, birth_date, archived_at, wants_extra_work, extra_work_max_minutes)",
       )
       .eq("department_id", departmentId),
     supabase
@@ -192,7 +194,14 @@ export async function loadWeek(
   );
   const employeeMap = new Map<
     string,
-    { id: string; first_name: string; last_name: string; birth_date: string }
+    {
+      id: string;
+      first_name: string;
+      last_name: string;
+      birth_date: string;
+      wants_extra_work: boolean;
+      extra_work_max_minutes: number | null;
+    }
   >();
   for (const m of members ?? [])
     if (m.employee && !m.employee.archived_at) employeeMap.set(m.employee.id, m.employee);
@@ -203,7 +212,7 @@ export async function loadWeek(
   if (missing.length) {
     const { data: extra } = await supabase
       .from("employee")
-      .select("id, first_name, last_name, birth_date")
+      .select("id, first_name, last_name, birth_date, wants_extra_work, extra_work_max_minutes")
       .in("id", missing);
     for (const e of extra ?? []) employeeMap.set(e.id, e);
   }
@@ -397,6 +406,7 @@ export async function loadWeek(
       id: e.id,
       name: `${e.first_name} ${e.last_name}`,
       young: ageOn(e.birth_date, weekStart) < 18 || ageOn(e.birth_date, weekEnd) < 18,
+      extraWork: e.wants_extra_work ? { maxMinutes: e.extra_work_max_minutes } : null,
       // Each shift counts with its share of the norm (e.g. on-call at 33 %).
       weekMinutes: boardShifts
         .filter((s) => s.employeeId === e.id && !s.removed)

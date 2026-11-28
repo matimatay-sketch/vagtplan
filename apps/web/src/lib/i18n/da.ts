@@ -848,6 +848,20 @@ export const da = {
     saved: "Logoet er gemt.",
     removed: "Logoet er fjernet.",
   },
+  extraWork: {
+    title: "Ekstravagter",
+    help: "Sig til, hvis du gerne vil have flere vagter. Lederen kan se det på vagtplanen. Det er frivilligt, og du kan altid slå det fra igen.",
+    wants: "Jeg vil gerne have flere vagter",
+    maxHours: "Højst ekstra timer om ugen (valgfri)",
+    save: "Gem ønske om ekstravagter",
+    saved: "Dit ønske er gemt.",
+    boardChip: "+ vagter",
+    boardTitle: (max: number | null) =>
+      max
+        ? `Vil gerne have flere vagter, højst ${String(max / 60).replace(".", ",")} timer ekstra om ugen`
+        : "Vil gerne have flere vagter",
+    invalidHours: "Skriv et antal timer mellem 0,5 og 50.",
+  },
   hourBalances: {
     title: "Timesaldi",
     help: "Timesaldi er fx afspadsering eller flekstimer. Saldoen er den afspadsering, lønberegningen har givet med kontoens lønarter, plus reguleringer, minus godkendt fravær af kontoens fraværstype (1/5 af ugenormen pr. dag).",

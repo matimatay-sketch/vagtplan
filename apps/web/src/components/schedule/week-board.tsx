@@ -307,6 +307,15 @@ export function WeekBoard({
                             U18
                           </span>
                         ) : null}
+                        {employee.extraWork ? (
+                          <span
+                            className="rounded bg-success/15 px-1 text-success"
+                            title={da.extraWork.boardTitle(employee.extraWork.maxMinutes)}
+                            data-testid="extra-work-chip"
+                          >
+                            {da.extraWork.boardChip}
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                   ) : (
