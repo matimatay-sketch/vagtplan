@@ -933,14 +933,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"organization_id": string,"rule_handling": NonNullable<Json>,"updated_at": string
+                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"logo_path": string | null,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"organization_id": string,"rule_handling": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id": string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id": string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id"?: string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id"?: string,"rule_handling"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1992,6 +1992,11 @@ isOneToOne: false
 "my_conversations":
 { Args: { "p_org": string }; Returns: {
               "hidden": boolean,"id": string,"last_body": string,"last_kind": Database["public"]['Enums']["message_kind"],"last_message_at": string,"participant_names": string,"subject": string,"unread": number
+            }[]
+                           },
+"my_organization_logos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "logo_path": string,"organization_id": string
             }[]
                            },
 "my_permissions":

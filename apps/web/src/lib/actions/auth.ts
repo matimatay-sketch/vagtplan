@@ -18,7 +18,8 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { message: da.auth.invalidCredentials, values };
-  redirect("/oversigt");
+  // Users in more than one company choose where to work (one company: straight on).
+  redirect("/vaelg-virksomhed");
 }
 
 export async function magicLinkAction(

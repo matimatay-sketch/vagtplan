@@ -29,6 +29,8 @@ import {
 import { LazyDetails } from "@/components/lazy-details";
 import { EmployeeOptionToggle } from "@/components/settings/employee-options";
 import { EmployeeGroups } from "@/components/settings/employee-groups";
+import { LogoForm } from "@/components/settings/logo-form";
+import { loadLogos } from "@/lib/logo";
 import { loadAgreements } from "@/lib/engine";
 import type { DeviationReason } from "@/lib/domain/deviation";
 import { da } from "@/lib/i18n/da";
@@ -152,6 +154,7 @@ export default async function SettingsPage() {
     agreements: (agreements ?? []).map((a) => ({ id: a.id, name: a.name })),
     groups: groupRows ?? [],
   };
+  const logos = await loadLogos(supabase);
   const reasons = (reasonRows ?? []) as unknown as (DeviationReason & {
     department_ids: string[];
     agreement_ids: string[];
@@ -404,6 +407,17 @@ export default async function SettingsPage() {
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {da.logo.title}
+              <HelpTip>{da.logo.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LogoForm url={logos[ctx.organization.id] ?? null} />
           </CardContent>
         </Card>
         <Card data-testid="employee-groups-card">

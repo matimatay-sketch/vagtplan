@@ -15,5 +15,5 @@ export async function GET(request: NextRequest) {
   else if (tokenHash && type)
     ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
 
-  return NextResponse.redirect(new URL(ok ? "/oversigt" : "/login?fejl=link", request.url));
+  return NextResponse.redirect(new URL(ok ? "/vaelg-virksomhed" : "/login?fejl=link", request.url));
 }

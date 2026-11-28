@@ -780,6 +780,27 @@ export const da = {
         `${perms === 1 ? "1 rettighed" : `${perms} rettigheder`} · ${users === 1 ? "1 bruger" : `${users} brugere`}`,
     },
   },
+  logo: {
+    title: "Firmalogo",
+    help: "PNG, JPG, WebP eller SVG, højst 1 MB. Vises på mørk baggrund i menuen, så et lyst logo eller et logo med gennemsigtig baggrund passer bedst.",
+    file: "Logo",
+    upload: "Upload logo",
+    remove: "Fjern logo",
+    none: "Der er intet logo endnu. Menuen viser virksomhedens navn.",
+    alt: "Virksomhedens logo",
+    choose: "Vælg en fil.",
+    type: "Logoet skal være PNG, JPG, WebP eller SVG.",
+    size: "Logoet må højst fylde 1 MB.",
+    failed: "Logoet kunne ikke uploades. Prøv igen.",
+    saved: "Logoet er gemt.",
+    removed: "Logoet er fjernet.",
+  },
+  chooseOrganization: {
+    title: "Vælg virksomhed",
+    lead: (email: string) =>
+      `${email} har adgang til flere virksomheder. Hvor vil du arbejde nu? Du kan skifte i menuen under dit navn.`,
+    last: "Sidst brugt",
+  },
   autoStampOut: {
     title: "Automatisk udstempling",
     help: "Glemmer en medarbejder at stemple ud, lukker Turnus registreringen, når den har været åben i det antal timer. Sluttiden bliver vagtens planlagte slut, ellers starttidspunktet plus timerne. Registreringen markeres, så lederen kan rette den før godkendelse. Tomt felt = slået fra.",
