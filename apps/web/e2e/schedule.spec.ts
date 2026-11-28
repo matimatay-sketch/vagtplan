@@ -180,8 +180,21 @@ test("drag and drop moves a shift, Alt copies it, and the day view resizes it", 
     handle.y + handle.height / 2,
     { steps: 8 },
   );
+  // TEMP(ci-diagnose): what the drag did, for the CI log.
+  console.log(
+    "resize-diagnose before-up",
+    JSON.stringify({ row, handle, viewport: page.viewportSize() }),
+    await bar.textContent(),
+  );
   await page.mouse.up();
+  console.log(
+    "resize-diagnose after-up",
+    await bar.textContent(),
+    await page.locator("body").getAttribute("data-schedule-saving"),
+    await page.getByRole("dialog").count(),
+  );
   await saved(page);
+  console.log("resize-diagnose after-saved", await bar.textContent());
   // If the server refuses the change, its message says why.
   await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0);
   await expect(bar).toContainText("08:00–13:00");
