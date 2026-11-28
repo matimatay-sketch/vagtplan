@@ -16,10 +16,14 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { message: da.auth.invalidCredentials, values };
   // Users in more than one company choose where to work (one company: straight on).
-  redirect("/vaelg-virksomhed");
+  const { count } = await supabase
+    .from("membership")
+    .select("organization_id", { count: "exact", head: true })
+    .eq("user_id", data.user.id);
+  redirect((count ?? 0) > 1 ? "/vaelg-virksomhed" : "/oversigt");
 }
 
 export async function magicLinkAction(

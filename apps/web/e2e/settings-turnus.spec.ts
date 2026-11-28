@@ -172,6 +172,8 @@ test("turnus: build a 2-week rotation, roll it out, edit it and roll out again",
   await expect(page.locator('tr[data-line="Linje 2"]')).toBeVisible();
   await addSlot("Linje 2", 3, "12:00", "20:00");
   await page.getByRole("tab", { name: /Uge 2/ }).click();
+  // The tab is a link: wait for week 2 before adding to it.
+  await expect(page.getByRole("tab", { name: /Uge 2/ })).toHaveAttribute("aria-selected", "true");
   await addSlot("Linje 1", 2, "10:00", "18:00");
 
   const rollout = page.getByTestId("rollout-form");

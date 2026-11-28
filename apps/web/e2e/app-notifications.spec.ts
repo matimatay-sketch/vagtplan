@@ -95,7 +95,7 @@ test("an employee turns on notifications, gets one for a new message, and subscr
 
   // Mads turns notifications off on the device again.
   await login(page, users.employee);
-  await page.goto("/profil");
+  await page.goto("/profil", { waitUntil: "networkidle" });
   await card.getByRole("button", { name: /Slå notifikationer fra på Chrome/ }).click();
   await expect(card.getByText("Ingen enheder endnu.")).toBeVisible();
 });
