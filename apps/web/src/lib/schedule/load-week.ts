@@ -1,3 +1,4 @@
+import type { StaffingNeed } from "@/lib/domain/staffing";
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { AppContext } from "@/lib/auth";
@@ -142,6 +143,8 @@ export type WeekBoard = {
   posting: PostingDimension[];
   /** The organization's norm percent defaults per shift kind. */
   normDefaults: NormDefaults;
+  /** How many must be on duty, per weekday and window ("Bemanding"). */
+  staffingNeeds: StaffingNeed[];
   pendingCount: number;
   canManage: boolean;
   canPublish: boolean;
@@ -324,7 +327,7 @@ export async function loadWeek(
   }
 
   // Competences: the names, and what each employee holds (for the warning on the card).
-  const [{ data: competenceRows }, { data: heldRows }] = await Promise.all([
+  const [{ data: competenceRows }, { data: heldRows }, { data: needRows }] = await Promise.all([
     supabase
       .from("competence")
       .select("id, name, archived_at")
@@ -336,6 +339,11 @@ export async function loadWeek(
         "employee_id",
         employeeIds.length ? employeeIds : ["00000000-0000-0000-0000-000000000000"],
       )
+      .is("archived_at", null),
+    supabase
+      .from("staffing_need")
+      .select("id, weekday, start_time, end_time, required")
+      .eq("department_id", departmentId)
       .is("archived_at", null),
   ]);
   const competenceName = new Map((competenceRows ?? []).map((c) => [c.id, c.name]));
@@ -448,6 +456,7 @@ export async function loadWeek(
       normPercent: t.norm_percent,
       normInPay: t.norm_in_pay,
     })),
+    staffingNeeds: needRows ?? [],
     competences: (competenceRows ?? [])
       .filter((c) => !c.archived_at)
       .map((c) => ({ id: c.id, name: c.name })),

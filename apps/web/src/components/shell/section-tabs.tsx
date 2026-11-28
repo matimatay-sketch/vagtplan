@@ -58,6 +58,7 @@ const SECTIONS: Tab[][] = [
     { href: "/vagtplan", label: t.schedule, anyOf: ["schedule.view", "schedule.manage"] },
     { href: "/vagtplan/skabeloner", label: t.templates, anyOf: ["schedule.manage"] },
     { href: "/vagtplan/turnus", label: t.turnus, anyOf: ["schedule.manage"] },
+    { href: "/vagtplan/bemanding", label: t.staffing, anyOf: ["schedule.manage"] },
     { href: "/vagtplan/skaerme", label: t.wallDisplays, anyOf: ["schedule.manage"] },
   ],
   [

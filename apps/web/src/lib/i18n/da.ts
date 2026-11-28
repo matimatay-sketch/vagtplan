@@ -848,6 +848,38 @@ export const da = {
     saved: "Logoet er gemt.",
     removed: "Logoet er fjernet.",
   },
+  wageCost: {
+    button: "Anslå lønomkostning",
+    title: "Anslået lønomkostning for ugen",
+    lead: "Ugens planlagte vagter i afdelingen, også kladder, regnet med de samme regler som lønnen. Det er et skøn: overtid, fravær og ændringer kan give et andet resultat.",
+    withoutDay: "Faste beløb uden dag",
+    counted: (n: number) =>
+      n === 1 ? "1 medarbejder er regnet med." : `${n} medarbejdere er regnet med.`,
+    missing: (n: number) =>
+      n === 1
+        ? "1 medarbejder har vagter, men ingen kontrakt eller overenskomst i ugen, og er ikke regnet med."
+        : `${n} medarbejdere har vagter, men ingen kontrakt eller overenskomst i ugen, og er ikke regnet med.`,
+  },
+  staffing: {
+    title: "Bemanding",
+    help: "Angiv, hvor mange der mindst skal være på arbejde i et tidsrum på en ugedag. Vagtplanen viser under datoen, hvor planen mangler folk. Ledige vagter og vagter, hvor medarbejderen har fravær, tæller ikke med.",
+    ok: "Bemandet",
+    short: (n: number, from: string, to: string) => `Mangler ${n} ${from}–${to}`,
+    shortTitle: (lowest: number, required: number, from: string, to: string) =>
+      `${lowest} af ${required} på arbejde i det tyndeste tidsrum mellem ${from} og ${to}`,
+    department: "Afdeling",
+    weekday: "Ugedag",
+    from: "Fra",
+    to: "Til",
+    required: "Antal",
+    add: "Tilføj behov",
+    remove: "Slet behov",
+    empty: "Ingen bemandingsbehov for afdelingen endnu.",
+    none: "Intet behov",
+    overnight: "til næste dag",
+    invalid: "Fra og til må ikke være det samme tidspunkt.",
+    weekdays: ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"],
+  },
   wall: {
     title: "Vægskærme",
     help: "En vægskærm viser afdelingens offentliggjorte vagter i dag eller i ugen på en skærm, fx i personalerummet. Linket virker uden login, så del det kun med skærmen. Der vises kun fornavn og forbogstav i efternavnet.",
@@ -1029,6 +1061,7 @@ export const da = {
     templates: "Skabeloner",
     turnus: "Turnus",
     wallDisplays: "Vægskærme",
+    staffing: "Bemanding",
     employees: "Medarbejdere",
     departments: "Afdelinger",
     profiles: "Rettigheder",

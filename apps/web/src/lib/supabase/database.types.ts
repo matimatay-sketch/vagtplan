@@ -1677,6 +1677,32 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"staffing_need": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"department_id": string,"end_time": string,"id": string,"organization_id": string,"required": number,"start_time": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"department_id": string,"end_time": string,"id"?: string,"organization_id": string,"required": number,"start_time": string,"weekday": number
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"department_id"?: string,"end_time"?: string,"id"?: string,"organization_id"?: string,"required"?: number,"start_time"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staffing_need_organization_id_department_id_fkey"
+      columns: ["organization_id","department_id"]
+isOneToOne: false
+      referencedRelation: "department"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "staffing_need_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"starter_kit": {
                   Row: {
                     "content": NonNullable<Json>,"created_at": string,"description": string,"edited_at": string | null,"edited_by": string | null,"key": string,"name": string

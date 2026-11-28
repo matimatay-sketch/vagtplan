@@ -1,4 +1,5 @@
 "use client";
+import { staffingFor, type StaffingResult } from "@/lib/domain/staffing";
 import * as React from "react";
 import {
   DndContext,
@@ -67,6 +68,30 @@ function availabilityTone(kind: BoardAvailability["kind"]) {
     case "available":
       return "bg-success/15 text-success";
   }
+}
+
+/** Under the date: whether the plan covers the staffing need (only when one is set). */
+function StaffingChips({ results }: { results: StaffingResult[] }) {
+  if (!results.length) return null;
+  const short = results.filter((r) => r.shortBy > 0);
+  const t = da.staffing;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1 normal-case" data-testid="staffing">
+      {short.length ? (
+        short.map((r) => (
+          <span
+            key={r.needId}
+            className="rounded bg-warning/25 px-1.5 py-0.5 font-normal text-warning-foreground tabular"
+            title={t.shortTitle(r.lowest, r.required, r.from, r.to)}
+          >
+            {t.short(r.shortBy, r.from, r.to)}
+          </span>
+        ))
+      ) : (
+        <span className="rounded bg-success/15 px-1.5 py-0.5 font-normal text-success">{t.ok}</span>
+      )}
+    </span>
+  );
 }
 
 function DraggableShift({
@@ -245,6 +270,15 @@ export function WeekBoard({
                   )}
                 >
                   {dayFormat.format(new Date(`${d}T00:00:00Z`))}
+                  <StaffingChips
+                    results={staffingFor(
+                      d,
+                      board.staffingNeeds,
+                      board.shifts
+                        .filter((x) => x.employeeId && !x.removed && !x.uncovered)
+                        .map((x) => ({ start_at: x.start, end_at: x.end })),
+                    )}
+                  />
                 </th>
               ))}
             </tr>
