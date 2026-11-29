@@ -170,7 +170,8 @@ test("completed as planned, deviation with reason, approval and correction as a 
   await correct.getByLabel("Slut").fill("17:00");
   await correct.getByLabel("Begrundelse for rettelsen").fill("Glemt oprydning");
   await correct.getByRole("button", { name: "Gem registrering" }).click();
-  await expect(correct).toHaveCount(0);
+  // A correction recalculates the week's rules, which can take a while under load.
+  await expect(correct).toHaveCount(0, { timeout: 20_000 });
   const corrected = madsSection.getByTestId("approval-row").filter({ hasText: "08:00–17:00" });
   await expect(corrected).toContainText("Version 2");
   await expect(corrected).toContainText("Afventer godkendelse");

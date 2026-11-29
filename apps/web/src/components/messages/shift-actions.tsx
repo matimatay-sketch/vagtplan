@@ -1,7 +1,8 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarX } from "lucide-react";
+import { ArrowLeftRight, CalendarCog, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,8 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FormMessage, SubmitButton, fieldProps } from "@/components/form";
 import { proposeSwapAction, reportCancellationAction } from "@/lib/actions/messages";
+import { requestShiftChangeAction, withdrawShiftRequestAction } from "@/lib/actions/shift-requests";
+import { Input } from "@/components/ui/input";
 import { initialActionState, type ActionState } from "@/lib/actions/state";
-import { shiftWhen } from "@/lib/domain/schedule-time";
+import { localParts, shiftWhen } from "@/lib/domain/schedule-time";
 import { da } from "@/lib/i18n/da";
 
 export type Colleague = { employee_id: string; name: string };
@@ -159,5 +162,112 @@ export function CancellationButton({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** "Frigiv eller ændr": give the shift up, or ask for other times with a reason. */
+export function ShiftRequestButton({
+  shift,
+}: {
+  shift: { id: string; start_at: string; end_at: string };
+}) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"release" | "change">("release");
+  const [state, action] = useDialogAction(requestShiftChangeAction, () => setOpen(false));
+  const t = da.shiftRequests;
+  const start = localParts(shift.start_at);
+  const end = localParts(shift.end_at);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="secondary" data-testid="shift-request">
+          <CalendarCog /> {t.button}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>
+            {shiftWhen(shift.start_at, shift.end_at)}. {t.help}
+          </DialogDescription>
+        </DialogHeader>
+        <form action={action} className="grid gap-4" noValidate>
+          <input type="hidden" name="shift_id" value={shift.id} />
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 text-sm font-medium">{t.kind}</legend>
+            {(["release", "change"] as const).map((k) => (
+              <label
+                key={k}
+                className="flex min-h-9 cursor-pointer items-center gap-2 text-sm pointer-coarse:min-h-11"
+              >
+                <input
+                  type="radio"
+                  name="kind"
+                  value={k}
+                  className="size-4 accent-primary"
+                  checked={kind === k}
+                  onChange={() => setKind(k)}
+                />
+                {t[k]}
+              </label>
+            ))}
+          </fieldset>
+          {kind === "change" ? (
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t.date} htmlFor={`${shift.id}-date`}>
+                <Input id={`${shift.id}-date`} name="date" type="date" defaultValue={start.date} />
+              </Field>
+              <Field label={t.start} htmlFor={`${shift.id}-start`}>
+                <Input
+                  id={`${shift.id}-start`}
+                  name="start_time"
+                  type="time"
+                  defaultValue={start.time}
+                />
+              </Field>
+              <Field label={t.end} htmlFor={`${shift.id}-end`} error={state.errors?.end_time}>
+                <Input id={`${shift.id}-end`} name="end_time" type="time" defaultValue={end.time} />
+              </Field>
+            </div>
+          ) : null}
+          <Field
+            label={kind === "change" ? t.note : t.noteOptional}
+            htmlFor={`${shift.id}-request-note`}
+            error={state.errors?.note}
+          >
+            <Textarea id={`${shift.id}-request-note`} name="note" rows={3} maxLength={500} />
+          </Field>
+          <SubmitButton className="w-fit">{t.send}</SubmitButton>
+          <FormMessage state={state} />
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The employee's own open release/change request on a shift, with "Træk tilbage". */
+export function PendingShiftRequest({ id, kind }: { id: string; kind: string }) {
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const t = da.shiftRequests;
+  return (
+    <span className="flex items-center gap-2" data-testid="shift-request-pending">
+      <span className="rounded bg-card px-2 py-0.5 text-xs font-medium">{t.pending(kind)}</span>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await withdrawShiftRequestAction(id);
+            if (r.ok) toast.success(r.message);
+            else toast.error(r.message);
+            router.refresh();
+          })
+        }
+      >
+        {t.withdraw}
+      </Button>
+    </span>
   );
 }

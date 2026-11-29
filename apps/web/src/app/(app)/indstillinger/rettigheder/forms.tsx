@@ -9,6 +9,7 @@ import {
   saveGrantsAction,
 } from "@/lib/actions/access";
 import { initialActionState } from "@/lib/actions/state";
+import { setProfileMfaAction } from "@/lib/actions/security";
 import { PERMISSIONS, scopeLabel, type PermissionScope, type Permissions } from "@/lib/permissions";
 import { da } from "@/lib/i18n/da";
 import { cn } from "@/lib/utils";
@@ -154,5 +155,41 @@ export function RenameProfileForm({
         </div>
       </form>
     </details>
+  );
+}
+
+/** "Kræv totrinsbekræftelse" for a profile (also the owner profile). */
+export function MfaRequirementForm({
+  profileId,
+  required,
+}: {
+  profileId: string;
+  required: boolean;
+}) {
+  const [state, action] = useActionState(setProfileMfaAction, initialActionState);
+  const t = da.mfa;
+  return (
+    <form action={action} className="grid gap-2 border-t pt-4" data-testid="mfa-requirement">
+      <input type="hidden" name="profile_id" value={profileId} />
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="requires_mfa"
+          defaultChecked={required}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span>
+          <span className="font-medium">{t.requireLabel}</span>
+          <span className="block text-muted-foreground">{t.requireHelp}</span>
+        </span>
+      </label>
+      <div className="flex items-center gap-3">
+        <SubmitButton variant="outline" size="sm">
+          {t.saveRequire}
+        </SubmitButton>
+        {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+      </div>
+      {state.ok ? null : <FormMessage state={state} />}
+    </form>
   );
 }

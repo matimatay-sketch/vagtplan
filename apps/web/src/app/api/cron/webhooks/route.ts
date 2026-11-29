@@ -17,6 +17,8 @@ export async function GET(req: Request) {
   }
   // Automatic reminders due today; their e-mails go out just below.
   const { data: reminders } = await createServiceClient().rpc("run_due_reminders");
+  // Registrations left open longer than the organization allows are closed.
+  const { data: autoClosed } = await createServiceClient().rpc("run_auto_stamp_out");
   let emails = 0;
   for (let i = 0; i < 5; i++) {
     const n = await dispatchEmails(50);
@@ -29,5 +31,11 @@ export async function GET(req: Request) {
     push += n;
     if (n < 50) break;
   }
-  return NextResponse.json({ sent, emails, push, reminders: reminders ?? 0 });
+  return NextResponse.json({
+    sent,
+    emails,
+    push,
+    reminders: reminders ?? 0,
+    autoClosed: autoClosed ?? 0,
+  });
 }

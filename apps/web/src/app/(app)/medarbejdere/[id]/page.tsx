@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmployeeCompetences } from "@/components/employees/employee-competences";
 import { EmployeeForm } from "@/components/employees/employee-form";
 import { EndContractForm, NewContractForm } from "@/components/employees/contract-forms";
 import { InviteForm } from "@/components/employees/invite-form";
@@ -38,6 +39,8 @@ import {
 import { ageOn } from "@/lib/domain/age";
 import { contractStatus } from "@/lib/domain/contracts";
 import { addDays, todayIn } from "@/lib/domain/civil-date";
+import { loadHourBalances } from "@/lib/absence/hour-balances";
+import { AdjustHourBalance, HourBalanceTable } from "@/components/absence/hour-balances";
 import { formatDate, formatWeeklyHours, fullName } from "@/lib/format";
 import { da } from "@/lib/i18n/da";
 
@@ -60,7 +63,7 @@ export default async function EmployeePage({
   const { data: employee } = await supabase
     .from("employee")
     .select(
-      "id, employee_number, first_name, last_name, email, phone, birth_date, school_obligated, school_obligation_ends_on, hired_on, user_id, login_placeholder, approver_user_id, posting_defaults, employee_department (department_id, is_primary), contract (id, valid_from, valid_to, pay_form, weekly_norm_minutes, staff_group, pay_step, exempt_from_registration, exemption_reason, agreement_id, local_agreement_id, pay_period_group_id, seniority_date, exemption_since, agreement:agreement_id (name, is_example), local:local_agreement_id (name), pay_period_group (name))",
+      "id, employee_number, first_name, last_name, email, phone, birth_date, school_obligated, school_obligation_ends_on, hired_on, stamp_anywhere, employee_group_id, user_id, login_placeholder, approver_user_id, posting_defaults, employee_department (department_id, is_primary), contract (id, valid_from, valid_to, pay_form, weekly_norm_minutes, staff_group, pay_step, exempt_from_registration, exemption_reason, agreement_id, local_agreement_id, pay_period_group_id, seniority_date, exemption_since, agreement:agreement_id (name, is_example), local:local_agreement_id (name), pay_period_group (name))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -72,6 +75,9 @@ export default async function EmployeePage({
     { data: orgSettings },
     { data: payPeriodGroups },
     { data: profiles },
+    { data: groups },
+    { data: competences },
+    { data: heldRows },
   ] = await Promise.all([
     supabase
       .from("department")
@@ -101,6 +107,24 @@ export default async function EmployeePage({
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("name"),
+    supabase
+      .from("employee_group")
+      .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("competence")
+      .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("employee_competence")
+      .select("id, competence_id, valid_from, valid_to, document_path")
+      .eq("employee_id", employee.id)
+      .is("archived_at", null)
+      .order("valid_from", { ascending: false }),
   ]);
 
   // Login: permission profile and departments the user is responsible for.
@@ -162,6 +186,22 @@ export default async function EmployeePage({
     employee.employee_department[0]?.department_id ??
     null;
   const canInvite = canOnEmployee("employees.invite");
+  const canSeeHours =
+    canOnEmployee("absence.view") ||
+    canOnEmployee("absence.manage") ||
+    canOnEmployee("absence.approve");
+  const hourBalances = canSeeHours
+    ? await loadHourBalances(
+        supabase,
+        ctx,
+        {
+          id: employee.id,
+          name: `${employee.first_name} ${employee.last_name}`,
+          number: employee.employee_number,
+        },
+        today,
+      )
+    : [];
   const contracts = [...employee.contract].sort((a, b) => b.valid_from.localeCompare(a.valid_from));
   const latest = contracts[0];
   const defaultValidFrom = latest?.valid_to ? addDays(latest.valid_to, 1) : today;
@@ -300,6 +340,50 @@ export default async function EmployeePage({
             </Card>
           ) : null}
 
+          {hourBalances.length ? (
+            <Card data-testid="employee-hour-balances">
+              <CardHeader>
+                <CardTitle>
+                  {da.hourBalances.title}
+                  <HelpTip>{da.hourBalances.help}</HelpTip>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <HourBalanceTable rows={hourBalances} />
+                {canOnEmployee("absence.manage") ? (
+                  <AdjustHourBalance
+                    employeeId={employee.id}
+                    accounts={hourBalances.map((h) => ({ id: h.id, name: h.name }))}
+                  />
+                ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card data-testid="employee-competences-card">
+            <CardHeader>
+              <CardTitle>
+                {da.competences.employeeTitle}
+                <HelpTip>{da.competences.employeeHelp}</HelpTip>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmployeeCompetences
+                employeeId={employee.id}
+                held={(heldRows ?? []).map((h) => ({
+                  id: h.id,
+                  name: (competences ?? []).find((c) => c.id === h.competence_id)?.name ?? "?",
+                  validFrom: h.valid_from,
+                  validTo: h.valid_to,
+                  hasDocument: !!h.document_path,
+                }))}
+                competences={competences ?? []}
+                canEdit={canEdit}
+                today={today}
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>Stamdata</CardTitle>
@@ -310,8 +394,19 @@ export default async function EmployeePage({
                   <EmployeeForm
                     action={updateEmployeeAction}
                     employee={employee}
+                    groups={groups ?? []}
                     submitLabel={da.common.saveDetails}
                   />
+                  <div className="flex items-center gap-1 text-sm">
+                    <a
+                      href={`/medarbejdere/${employee.id}/data`}
+                      className="text-primary underline-offset-4 hover:underline"
+                      data-testid="download-employee-data"
+                    >
+                      {da.gdpr.download}
+                    </a>
+                    <HelpTip>{da.gdpr.help}</HelpTip>
+                  </div>
                   <DeleteEmployee
                     employeeId={employee.id}
                     name={`${employee.first_name} ${employee.last_name}`}
@@ -324,6 +419,16 @@ export default async function EmployeePage({
                     [t.phone, employee.phone ?? "–"],
                     [t.hiredOn, formatDate(employee.hired_on)],
                     [t.schoolObligated, employee.school_obligated ? da.common.yes : da.common.no],
+                    [t.stampAnywhere, employee.stamp_anywhere ? da.common.yes : da.common.no],
+                    ...((groups ?? []).length
+                      ? [
+                          [
+                            da.employeeGroups.employeeField,
+                            (groups ?? []).find((g) => g.id === employee.employee_group_id)?.name ??
+                              da.employeeGroups.noGroup,
+                          ],
+                        ]
+                      : []),
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt className="text-xs text-muted-foreground">{k}</dt>

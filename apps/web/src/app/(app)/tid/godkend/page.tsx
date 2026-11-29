@@ -89,12 +89,16 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
   const isWeek = range.from === weekStartOf(range.from) && dates.length === 7;
   const filters = parseTimeFilters(sp);
 
-  const [overview, posting, supplementOptions, deviation] = await Promise.all([
+  const [overview, posting, supplementOptions] = await Promise.all([
     loadTimeOverview(supabase, ctx, { from: range.from, to: range.to, departmentId }),
     loadPostingDimensions(supabase),
     loadSupplementOptions(supabase, ctx.organization.id),
-    loadDeviationContext(supabase, ctx.organization.id),
   ]);
+  const deviation = await loadDeviationContext(
+    supabase,
+    ctx.organization.id,
+    overview.rows.map((r) => r.employeeId),
+  );
   const accessible = overview.rows.filter(
     (r) => rights[r.departmentId] || approverOf.has(r.employeeId),
   );
@@ -240,6 +244,12 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
     (r) => r.kind === "missing" && rights[r.departmentId]?.manage,
   ).length;
 
+  // Filters folded under "Flere filtre" on phones: the flags and the rarer lists.
+  const moreCount =
+    filters.flags.length +
+    [filters.payCode, filters.absenceType, filters.postingValue, filters.agreementId].filter(
+      Boolean,
+    ).length;
   return (
     <>
       <PageHeader
@@ -330,58 +340,6 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
               <option value="open">{f.statuses.open}</option>
               <option value="missing">{f.statuses.missing}</option>
             </NativeSelect>
-            <NativeSelect
-              name="loenart"
-              defaultValue={filters.payCode ?? ""}
-              aria-label={f.payCode}
-            >
-              <option value="">{f.allPayCodes}</option>
-              {payCodes.map(([code, label]) => (
-                <option key={code} value={code}>
-                  {code} {label}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect
-              name="fravaer"
-              defaultValue={filters.absenceType ?? ""}
-              aria-label={f.absence}
-            >
-              <option value="">{f.allAbsence}</option>
-              {absenceCodes.map((code) => (
-                <option key={code} value={code}>
-                  {absences.labels[code] ?? code}
-                </option>
-              ))}
-            </NativeSelect>
-            {postingValues.length > 0 && (
-              <NativeSelect
-                name="kontering"
-                defaultValue={filters.postingValue ?? ""}
-                aria-label={f.posting}
-              >
-                <option value="">{f.allPosting}</option>
-                {postingValues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-            {agreements.length > 0 && (
-              <NativeSelect
-                name="overenskomst"
-                defaultValue={filters.agreementId ?? ""}
-                aria-label={f.agreement}
-              >
-                <option value="">{f.allAgreements}</option>
-                {agreements.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
             <Input
               name="q"
               defaultValue={filters.query}
@@ -393,14 +351,68 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
           {/* On phones the eight flags fold away; on larger screens they are always shown. */}
           <details
             className="group text-sm"
-            open={!phone || filters.flags.length > 0}
+            open={!phone || moreCount > 0}
             data-testid="flag-filters"
           >
             <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md border bg-card px-3 font-medium md:hidden">
               <SlidersHorizontal className="size-4" />
-              {f.moreFilters(filters.flags.length)}
+              {f.moreFilters(moreCount)}
             </summary>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-0">
+            <div className="mt-2 flex flex-wrap items-center gap-2 md:mt-0">
+              <NativeSelect
+                name="loenart"
+                defaultValue={filters.payCode ?? ""}
+                aria-label={f.payCode}
+              >
+                <option value="">{f.allPayCodes}</option>
+                {payCodes.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {code} {label}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                name="fravaer"
+                defaultValue={filters.absenceType ?? ""}
+                aria-label={f.absence}
+              >
+                <option value="">{f.allAbsence}</option>
+                {absenceCodes.map((code) => (
+                  <option key={code} value={code}>
+                    {absences.labels[code] ?? code}
+                  </option>
+                ))}
+              </NativeSelect>
+              {postingValues.length > 0 && (
+                <NativeSelect
+                  name="kontering"
+                  defaultValue={filters.postingValue ?? ""}
+                  aria-label={f.posting}
+                >
+                  <option value="">{f.allPosting}</option>
+                  {postingValues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+              {agreements.length > 0 && (
+                <NativeSelect
+                  name="overenskomst"
+                  defaultValue={filters.agreementId ?? ""}
+                  aria-label={f.agreement}
+                >
+                  <option value="">{f.allAgreements}</option>
+                  {agreements.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
               {FLAG_FILTERS.map((flag) => (
                 <label
                   key={flag}
@@ -495,7 +507,7 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
         />
       )}
       {visibleExpenses.length > 0 ? (
-        <Card className="mt-6">
+        <Card className="mt-6 scroll-mt-20" id="udlaeg">
           <CardHeader>
             <CardTitle>{da.expenses.approveTitle}</CardTitle>
           </CardHeader>

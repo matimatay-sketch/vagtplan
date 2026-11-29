@@ -12,7 +12,12 @@ import {
   supplementTypeSchema,
 } from "@/lib/forms/settings";
 import { customRulesSchema } from "@/lib/forms/custom-rules";
-import { deviationReasonSchema, deviationThresholdSchema } from "@/lib/forms/deviation-reasons";
+import { groupsFromForm, scopeFromForm } from "@/lib/forms/scope";
+import {
+  autoStampOutSchema,
+  deviationReasonSchema,
+  deviationThresholdSchema,
+} from "@/lib/forms/deviation-reasons";
 import type { Json } from "@/lib/supabase/database.types";
 import { da } from "@/lib/i18n/da";
 import { dbErrorMessage, formValues, type ActionState } from "./state";
@@ -68,9 +73,11 @@ export async function createSupplementTypeAction(
   const parsed = supplementTypeSchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("supplement_type")
-    .insert({ ...parsed.data, organization_id: ctx.organization.id });
+  const { error } = await supabase.from("supplement_type").insert({
+    ...parsed.data,
+    ...scopeFromForm(formData),
+    organization_id: ctx.organization.id,
+  });
   if (error)
     return {
       message: dbErrorMessage(error, { "23505": "Der findes allerede et tillæg med det navn." }),
@@ -94,7 +101,7 @@ export async function updateSupplementTypeAction(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("supplement_type")
-    .update(parsed.data)
+    .update({ ...parsed.data, ...scopeFromForm(formData) })
     .eq("id", id.data)
     .select("id");
   if (error)
@@ -239,7 +246,12 @@ export async function saveDeviationReasonAction(
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const id = z.guid().safeParse(values.id).data;
   const supabase = await createClient();
-  const row = { ...parsed.data, organization_id: ctx.organization.id };
+  const row = {
+    ...parsed.data,
+    ...scopeFromForm(formData),
+    ...groupsFromForm(formData),
+    organization_id: ctx.organization.id,
+  };
   const { data, error } = id
     ? await supabase.from("deviation_reason").update(row).eq("id", id).select("id")
     : await supabase.from("deviation_reason").insert(row).select("id");
@@ -281,6 +293,46 @@ export async function saveDeviationThresholdAction(
     .select("organization_id");
   if (error) return { message: dbErrorMessage(error), values };
   if (!data?.length) return { message: da.common.notAllowed, values };
+  revalidateSettings();
+  revalidatePath("/tid", "layout");
+  return { ok: true, message: da.common.saved };
+}
+
+export async function saveAutoStampOutAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ctx = await requireContext(["settings.manage"]);
+  const values = formValues(formData);
+  const parsed = autoStampOutSchema.safeParse(values);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organization_settings")
+    .update(parsed.data)
+    .eq("organization_id", ctx.organization.id)
+    .select("organization_id");
+  if (error) return { message: dbErrorMessage(error), values };
+  if (!data?.length) return { message: da.common.notAllowed, values };
+  revalidateSettings();
+  return { ok: true, message: da.common.saved };
+}
+
+/** Registrations starting before this date are locked (empty = no lock). */
+export async function saveTimeLockAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const ctx = await requireContext(["settings.manage"]);
+  const raw = String(formData.get("time_locked_before") ?? "").trim();
+  if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw))
+    return { errors: { time_locked_before: da.validation.invalidDate } };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("organization_settings")
+    .update({ time_locked_before: raw || null })
+    .eq("organization_id", ctx.organization.id);
+  if (error) return { message: dbErrorMessage(error) };
   revalidateSettings();
   revalidatePath("/tid", "layout");
   return { ok: true, message: da.common.saved };

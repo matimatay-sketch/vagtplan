@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { NativeSelect } from "@/components/ui/native-select";
 import { WeekBoard } from "@/components/schedule/week-board";
+import { WageCostButton } from "@/components/schedule/wage-cost-button";
 import { DaypartLegend } from "@/components/schedule/daypart-legend";
 import { DayBoard } from "@/components/schedule/day-board";
 import { PublishButton } from "@/components/schedule/publish-dialog";
@@ -17,7 +18,7 @@ import { ProposeButton } from "@/components/assistant/propose-button";
 import { AutoScheduleButton } from "@/components/schedule/auto-schedule-button";
 import { ProposalBanner } from "@/components/assistant/proposal-banner";
 import { assistantState } from "@/lib/assistant/access";
-import { requireContext } from "@/lib/auth";
+import { canIn, requireContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { canInDepartment } from "@/lib/permissions";
 import { addDays, isValidIsoDate, todayIn } from "@/lib/domain/civil-date";
@@ -135,6 +136,9 @@ export default async function SchedulePage({ searchParams }: PageProps<"/vagtpla
             ) : null}
             {board.canManage ? (
               <CopyWeekButton departmentId={department.id} weekStart={weekStart} />
+            ) : null}
+            {canIn(ctx, "payroll.view", department.id) ? (
+              <WageCostButton departmentId={department.id} weekStart={weekStart} dates={dates} />
             ) : null}
             {board.canPublish ? (
               <PublishButton

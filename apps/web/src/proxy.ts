@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/login", "/ingen-adgang", "/auth"];
+const PUBLIC_PATHS = ["/login", "/ingen-adgang", "/auth", "/skaerm"];
 
 /**
  * Refreshes the Supabase session cookie on every request and performs an

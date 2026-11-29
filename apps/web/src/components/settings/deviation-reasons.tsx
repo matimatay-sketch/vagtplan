@@ -1,4 +1,5 @@
 "use client";
+import { ScopeFields, type ScopeOptions } from "@/components/settings/scope-fields";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -11,6 +12,8 @@ import {
   archiveDeviationReasonAction,
   saveDeviationReasonAction,
   saveDeviationThresholdAction,
+  saveAutoStampOutAction,
+  saveTimeLockAction,
 } from "@/lib/actions/settings";
 import { initialActionState } from "@/lib/actions/state";
 import { SITUATIONS, type DeviationReason } from "@/lib/domain/deviation";
@@ -43,13 +46,64 @@ export function DeviationThresholdForm({ minutes }: { minutes: number }) {
   );
 }
 
+/** "Lås registreringer før" (Regelhåndtering). */
+export function TimeLockForm({ date }: { date: string | null }) {
+  const [state, action] = useActionState(saveTimeLockAction, initialActionState);
+  const l = da.timeLock;
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
+      <Field label={l.date} htmlFor="time_locked_before" error={state.errors?.time_locked_before}>
+        <Input type="date" {...fieldProps("time_locked_before", state, date ?? "")} />
+      </Field>
+      <SubmitButton variant="outline">{l.save}</SubmitButton>
+      {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+    </form>
+  );
+}
+
+/** "Stempl automatisk ud efter … timer" (Regelhåndtering). */
+export function AutoStampOutForm({ hours }: { hours: number | null }) {
+  const [state, action] = useActionState(saveAutoStampOutAction, initialActionState);
+  const a = da.autoStampOut;
+  return (
+    <form
+      action={action}
+      className="flex flex-wrap items-end gap-3"
+      noValidate
+      data-testid="auto-stamp-out-form"
+    >
+      <Field
+        label={a.hours}
+        htmlFor="auto_stamp_out_hours"
+        error={state.errors?.auto_stamp_out_hours}
+      >
+        <Input
+          type="number"
+          min={4}
+          max={48}
+          className="w-28"
+          {...fieldProps("auto_stamp_out_hours", state, hours === null ? "" : String(hours))}
+        />
+      </Field>
+      <SubmitButton variant="outline">{a.save}</SubmitButton>
+      {state.ok ? <span className="text-sm text-muted-foreground">{da.common.saved}</span> : null}
+    </form>
+  );
+}
+
 /** A reason: name, situations, what it does to the pay. Edit forms prefix ids with the reason id. */
 export function DeviationReasonForm({
   initial,
   absenceTypes,
+  scope,
 }: {
-  initial?: DeviationReason;
+  initial?: DeviationReason & {
+    department_ids?: string[];
+    agreement_ids?: string[];
+    employee_group_ids?: string[];
+  };
   absenceTypes: { code: string; label: string }[];
+  scope?: ScopeOptions;
 }) {
   const [state, action] = useActionState(saveDeviationReasonAction, initialActionState);
   const router = useRouter();
@@ -174,6 +228,7 @@ export function DeviationReasonForm({
           </NativeSelect>
         </Field>
       ) : null}
+      {scope ? <ScopeFields prefix={p} options={scope} initial={initial} /> : null}
       <div>
         <SubmitButton>{initial ? t.save : t.create}</SubmitButton>
       </div>

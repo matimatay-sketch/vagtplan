@@ -61,7 +61,11 @@ export async function calculateEmployee(
   period: { start: IsoDate; end: IsoDate },
   employeeId: string,
   /** Preview: also count registrations waiting for approval (never for pay runs). */
-  opts: { includePending?: boolean } = {},
+  opts: {
+    includePending?: boolean;
+    /** Estimate: price the department's planned shifts (drafts too) instead of registered time. */
+    plannedInDepartment?: string;
+  } = {},
 ): Promise<{ result: PayResult; pending: number } | null> {
   const input = (await engineInputs(supabase, ctx, [employeeId])).get(employeeId);
   if (!input || input.contracts.length === 0) return null;
@@ -69,7 +73,7 @@ export async function calculateEmployee(
   const to = new Date(zonedTime(addDays(period.end, MARGIN_DAYS + 1))).toISOString();
 
   const [
-    { data: entries },
+    { data: registered },
     { data: absences },
     { data: supplementTypes },
     { data: settings },
@@ -109,6 +113,27 @@ export async function calculateEmployee(
       )
       .eq("organization_id", ctx.organization.id),
   ]);
+  let entries = registered;
+  if (opts.plannedInDepartment) {
+    // The plan as it stands (not only what is published), shaped like approved registrations.
+    const { data: planned } = await supabase
+      .from("shift")
+      .select(
+        "id, department_id, start_at, end_at, breaks, kind, posting_allocations, supplement_type_ids",
+      )
+      .eq("employee_id", employeeId)
+      .eq("department_id", opts.plannedInDepartment)
+      .is("archived_at", null)
+      .gte("start_at", from)
+      .lt("start_at", to);
+    entries = (planned ?? []).map((sh) => ({
+      ...sh,
+      shift_id: null,
+      status: "approved" as const,
+      start_reason_id: null,
+      end_reason_id: null,
+    }));
+  }
   const reasons = new Map((reasonRows ?? []).map((r) => [r.id, r as unknown as DeviationReason]));
   const normDefaults = normDefaultsFrom(settings);
   const approved = (entries ?? []).filter(

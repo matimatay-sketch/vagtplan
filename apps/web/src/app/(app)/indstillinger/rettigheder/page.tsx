@@ -12,7 +12,13 @@ import { hasOrg, isPermissionKey, type Permissions } from "@/lib/permissions";
 import { setDefaultProfileAction } from "@/lib/actions/access";
 import { da } from "@/lib/i18n/da";
 import { cn } from "@/lib/utils";
-import { ArchiveProfileForm, CreateProfileForm, GrantMatrix, RenameProfileForm } from "./forms";
+import {
+  ArchiveProfileForm,
+  CreateProfileForm,
+  GrantMatrix,
+  MfaRequirementForm,
+  RenameProfileForm,
+} from "./forms";
 
 export const metadata: Metadata = { title: "Rettighedsprofiler" };
 
@@ -33,7 +39,7 @@ export default async function ProfilesPage({
   ] = await Promise.all([
     supabase
       .from("permission_profile")
-      .select("id, name, description, is_owner")
+      .select("id, name, description, is_owner, requires_mfa")
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("is_owner", { ascending: false })
@@ -139,6 +145,11 @@ export default async function ProfilesPage({
                 profileId={selected.id}
                 grants={grantsOf(selected.id)}
                 locked={selected.is_owner}
+              />
+              <MfaRequirementForm
+                key={`mfa-${selected.id}`}
+                profileId={selected.id}
+                required={selected.requires_mfa}
               />
               {selected.is_owner ? null : (
                 <div className="flex flex-wrap items-center gap-2 border-t pt-4">

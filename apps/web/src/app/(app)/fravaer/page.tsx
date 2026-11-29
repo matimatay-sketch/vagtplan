@@ -6,6 +6,8 @@ import { AbsenceRequestForm } from "@/components/absence/request-form";
 import { AbsenceList } from "@/components/absence/absence-list";
 import { BalanceTable } from "@/components/absence/balance-table";
 import { BalanceCards } from "@/components/absence/balance-cards";
+import { HourBalanceTable } from "@/components/absence/hour-balances";
+import { loadHourBalances } from "@/lib/absence/hour-balances";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { requireContext } from "@/lib/auth";
@@ -34,6 +36,21 @@ export default async function MyAbsencePage() {
     absencesFrom: addDays(today, -120),
   });
   const mine = leave.get(me)!;
+  const { data: meRow } = await supabase
+    .from("employee")
+    .select("employee_number")
+    .eq("id", me)
+    .single();
+  const hourBalances = await loadHourBalances(
+    supabase,
+    ctx,
+    {
+      id: me,
+      name: `${ctx.employee.first_name} ${ctx.employee.last_name}`,
+      number: meRow?.employee_number ?? "",
+    },
+    today,
+  );
   const labels = Object.fromEntries(mine.types.map((x) => [x.code, x.label]));
 
   return (
@@ -75,6 +92,12 @@ export default async function MyAbsencePage() {
             </div>
           </details>
         </section>
+        {hourBalances.length ? (
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">{da.hourBalances.title}</h2>
+            <HourBalanceTable rows={hourBalances} />
+          </section>
+        ) : null}
         <Card id="soeg" className="scroll-mt-20">
           <CardHeader>
             <CardTitle className="text-base">{t.request}</CardTitle>

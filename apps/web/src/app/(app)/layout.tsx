@@ -1,6 +1,7 @@
 import { Logo } from "@/components/brand/logo";
 import { HelpToggle } from "@/components/help/help";
 import { Nav } from "@/components/shell/nav";
+import { SectionTabs } from "@/components/shell/section-tabs";
 import { UserMenu } from "@/components/shell/user-menu";
 import { requireContext } from "@/lib/auth";
 import { fullName } from "@/lib/format";
@@ -8,15 +9,18 @@ import { ImpersonationBanner } from "@/components/impersonation/banner";
 import { createClient } from "@/lib/supabase/server";
 import { hasDepartmentScope } from "@/lib/permissions";
 import { da } from "@/lib/i18n/da";
+import { loadLogos } from "@/lib/logo";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await requireContext();
   // Badge on "Beskeder": unread messages plus swaps and afbud waiting for the user.
   const supabase = await createClient();
-  const [{ data: unread }, { data: waiting }] = await Promise.all([
+  const [{ data: unread }, { data: waiting }, logos] = await Promise.all([
     supabase.rpc("unread_message_count", { p_org: ctx.organization.id }),
     supabase.rpc("waiting_items", { p_org: ctx.organization.id }),
+    loadLogos(supabase),
   ]);
+  const logo = logos[ctx.organization.id] ?? null;
   const messageCount = (unread ?? 0) + (waiting ?? []).length;
   const name = ctx.employee ? fullName(ctx.employee) : ctx.email;
   const menu = {
@@ -33,6 +37,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <aside className="sticky top-0 flex h-dvh flex-col p-4 text-sidebar-foreground">
           <div className="px-2 py-1">
             <Logo className="text-white" />
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the customer's own upload
+              <img
+                src={logo}
+                alt={ctx.organization.name}
+                className="mt-4 h-10 w-auto max-w-full object-contain object-left"
+                data-testid="org-logo"
+              />
+            ) : null}
             <p
               className="mt-3 truncate text-xs tracking-wide text-sidebar-muted uppercase"
               data-testid="org-name"
@@ -80,6 +93,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               {da.users.noResponsibilityNotice}
             </p>
           ) : null}
+          <SectionTabs
+            permissions={ctx.permissions}
+            hasEmployee={Boolean(ctx.employee)}
+            isApprover={ctx.timeApproverOf.length > 0}
+          />
           {children}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 py-1.5 backdrop-blur md:hidden">

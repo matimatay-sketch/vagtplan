@@ -1,4 +1,5 @@
 import type { FieldErrors } from "@/lib/forms/schemas";
+import { da } from "@/lib/i18n/da";
 
 /** Result of a form server action, consumed with useActionState. */
 export type ActionState = {
@@ -20,11 +21,13 @@ export function formValues(formData: FormData): Record<string, string> {
 
 /** Map well-known Postgres error codes to Danish messages. */
 export function dbErrorMessage(
-  error: { code?: string; message?: string } | null,
+  error: { code?: string; message?: string; hint?: string } | null,
   overrides: Partial<Record<string, string>> = {},
 ): string {
   const code = error?.code ?? "";
   if (overrides[code]) return overrides[code]!;
+  // Locks that apply everywhere say why.
+  if (error?.hint === "time_locked") return da.timeLock.locked;
   switch (code) {
     case "42501":
       return "Du har ikke adgang til dette.";

@@ -24,9 +24,13 @@ import { formatDate } from "@/lib/format";
 import { da } from "@/lib/i18n/da";
 import { cn } from "@/lib/utils";
 import { daypartOf } from "@/lib/domain/daypart";
+import { OpenShiftList } from "@/components/shifts/open-shift-list";
+import { loadOpenShiftsForMe } from "@/lib/schedule/open-shifts";
 import { AvailabilityForm } from "./availability-form";
 import {
   CancellationButton,
+  PendingShiftRequest,
+  ShiftRequestButton,
   SwapButton,
   type Colleague,
   type ColleagueShift,
@@ -53,20 +57,25 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
   );
   const dates = weekDates(weekStart);
   const supabase = await createClient();
-  const [{ data: shifts }, { data: availability }] = await Promise.all([
-    supabase.rpc("published_shifts", {
-      p_from: new Date(zonedTime(weekStart)).toISOString(),
-      p_to: new Date(zonedTime(addDays(weekStart, 7))).toISOString(),
-    }),
-    supabase
-      .from("availability")
-      .select("id, date, kind, from_time, to_time, note")
-      .eq("employee_id", ctx.employee.id)
-      .is("archived_at", null)
-      .gte("date", today)
-      .order("date")
-      .limit(60),
-  ]);
+  const [{ data: shifts }, { data: availability }, { data: wishesAllowed }, openShifts] =
+    await Promise.all([
+      supabase.rpc("published_shifts", {
+        p_from: new Date(zonedTime(weekStart)).toISOString(),
+        p_to: new Date(zonedTime(addDays(weekStart, 7))).toISOString(),
+      }),
+      supabase
+        .from("availability")
+        .select("id, date, kind, from_time, to_time, note")
+        .eq("employee_id", ctx.employee.id)
+        .is("archived_at", null)
+        .gte("date", today)
+        .order("date")
+        .limit(60),
+      supabase.rpc("availability_allowed", { p_employee_id: ctx.employee.id }),
+      loadOpenShiftsForMe(supabase, ctx.organization.id),
+    ]);
+  // Wishes switched off: no new ones; wishes already made are shown, so they can be removed.
+  const showWishes = wishesAllowed !== false || (availability ?? []).length > 0;
   const list = shifts ?? [];
   const mine = list.filter((s) => s.is_mine);
 
@@ -119,6 +128,13 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
     }));
   const swapOf = new Map((openSwaps ?? []).map((w) => [w.shift_id, w.target_employee_id]));
   const cancelled = new Set((openCancellations ?? []).map((c) => c.shift_id));
+  // Own release/change requests waiting for the leader.
+  const { data: openRequests } = await supabase
+    .from("shift_request")
+    .select("id, shift_id, kind")
+    .eq("employee_id", ctx.employee.id)
+    .eq("status", "requested");
+  const requestOf = new Map((openRequests ?? []).map((r) => [r.shift_id, r]));
   const colleagueName = (employeeId: string) =>
     [...colleaguesIn.values()].flat().find((c) => c.employee_id === employeeId)?.name ?? "";
   const total = mine
@@ -165,8 +181,21 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
           </div>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className={cn("grid gap-6", showWishes && "lg:grid-cols-[1fr_22rem]")}>
         <section aria-label={t.mine} className="grid content-start gap-3" data-testid="my-week">
+          {openShifts.length ? (
+            <Card className="gap-3 py-4" data-testid="open-shifts-card">
+              <CardHeader className="px-4">
+                <CardTitle className="text-sm">
+                  {da.openShifts.title}
+                  <HelpTip>{da.openShifts.help}</HelpTip>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-4">
+                <OpenShiftList rows={openShifts} />
+              </CardContent>
+            </Card>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             {t.mine}:{" "}
             <span className="font-medium text-foreground tabular">{formatHours(total)} t</span>
@@ -216,6 +245,11 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
                             >
                               {da.cancellation.reported}
                             </span>
+                          ) : requestOf.has(s.id) ? (
+                            <PendingShiftRequest
+                              id={requestOf.get(s.id)!.id}
+                              kind={requestOf.get(s.id)!.kind}
+                            />
                           ) : swapOf.has(s.id) ? (
                             <span
                               className="rounded bg-card px-2 py-0.5 text-xs font-medium text-foreground"
@@ -232,6 +266,7 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
                                   (c) => c.department_id === s.department_id,
                                 )}
                               />
+                              <ShiftRequestButton shift={s} />
                               <CancellationButton shift={s} />
                             </>
                           )
@@ -244,51 +279,59 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
             );
           })}
         </section>
-        <Card className="content-start">
-          <CardHeader>
-            <CardTitle>
-              {t.availabilityTitle}
-              <HelpTip>{t.availabilityLead}</HelpTip>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <AvailabilityForm defaultDate={addDays(today, 1)} />
-            <ul className="grid gap-1.5" data-testid="my-availability">
-              {(availability ?? []).length === 0 ? (
-                <li className="text-sm text-muted-foreground">{t.noAvailability}</li>
-              ) : null}
-              {(availability ?? []).map((a) => (
-                <li
-                  key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-1.5 text-sm"
-                >
-                  <span>
-                    <span className="font-medium">{formatDate(a.date)}</span> ·{" "}
-                    {da.schedule.availability[a.kind]}
-                    {a.from_time
-                      ? ` ${a.from_time.slice(0, 5)}–${a.to_time?.slice(0, 5)}`
-                      : ` (${t.wholeDay.toLowerCase()})`}
-                    {a.note ? (
-                      <span className="block text-xs text-muted-foreground">{a.note}</span>
-                    ) : null}
-                  </span>
-                  <form action={removeAvailabilityAction}>
-                    <input type="hidden" name="id" value={a.id} />
-                    <Button
-                      type="submit"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      aria-label={`${t.removeAvailability} ${a.date}`}
-                    >
-                      <X />
-                    </Button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        {showWishes ? (
+          <Card className="content-start" data-testid="wishes-card">
+            <CardHeader>
+              <CardTitle>
+                {t.availabilityTitle}
+                <HelpTip>{t.availabilityLead}</HelpTip>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              {wishesAllowed === false ? (
+                <p className="text-sm text-muted-foreground" data-testid="wishes-off">
+                  {t.wishesOff}
+                </p>
+              ) : (
+                <AvailabilityForm defaultDate={addDays(today, 1)} />
+              )}
+              <ul className="grid gap-1.5" data-testid="my-availability">
+                {(availability ?? []).length === 0 ? (
+                  <li className="text-sm text-muted-foreground">{t.noAvailability}</li>
+                ) : null}
+                {(availability ?? []).map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-1.5 text-sm"
+                  >
+                    <span>
+                      <span className="font-medium">{formatDate(a.date)}</span> ·{" "}
+                      {da.schedule.availability[a.kind]}
+                      {a.from_time
+                        ? ` ${a.from_time.slice(0, 5)}–${a.to_time?.slice(0, 5)}`
+                        : ` (${t.wholeDay.toLowerCase()})`}
+                      {a.note ? (
+                        <span className="block text-xs text-muted-foreground">{a.note}</span>
+                      ) : null}
+                    </span>
+                    <form action={removeAvailabilityAction}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        aria-label={`${t.removeAvailability} ${a.date}`}
+                      >
+                        <X />
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import type { StaffingNeed } from "@/lib/domain/staffing";
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { AppContext } from "@/lib/auth";
@@ -15,6 +16,7 @@ import { canInDepartment } from "@/lib/permissions";
 import { absenceLabels, loadAgreements } from "@/lib/engine";
 import { localParts } from "@/lib/domain/schedule-time";
 import { da } from "@/lib/i18n/da";
+import { departmentUsesWishes } from "@/lib/schedule/wishes";
 import {
   effectivePercent,
   normDefaultsFrom,
@@ -38,6 +40,8 @@ export type BoardSupplementType = {
   name: string;
   amountType: "per_hour" | "fixed" | "percent";
   amount: number;
+  /** "Gælder for": only employees on these agreements (empty = all). */
+  agreementIds: string[];
 };
 
 export type BoardShift = {
@@ -47,6 +51,10 @@ export type BoardShift = {
   end: string;
   breaks: DbBreak[];
   supplementTypeIds: string[];
+  /** Competences the shift requires. */
+  requiredCompetenceIds: string[];
+  /** Names of required competences the employee lacks on the day (a warning on the card). */
+  missingCompetences: string[];
   postingAllocations: PostingAllocation[];
   /** Set when the shift came from a proposal (AI or built-in). */
   proposalId: string | null;
@@ -77,8 +85,12 @@ export type BoardEmployee = {
   weekMinutes: number;
   /** Contract norm for the week (prorated per day), null without contract access. */
   normMinutes: number | null;
+  /** Agreement and local agreement of the contracts in the week (for "Gælder for"). */
+  agreementIds: string[];
   /** Violations not tied to a single shift (weekly rest, averages …). */
   violations: BoardViolation[];
+  /** The employee would like more shifts (and at most this many extra minutes a week). */
+  extraWork: { maxMinutes: number | null } | null;
 };
 
 export type BoardAbsence = {
@@ -107,6 +119,8 @@ export type BoardTemplate = {
   end: string;
   breaks: TemplateBreak[];
   supplementTypeIds: string[];
+  /** Competences the shift requires. */
+  requiredCompetenceIds: string[];
   /** Default posting for the whole shift ({dimension id: value id}). */
   postingValues: Record<string, string>;
   label: string | null;
@@ -125,10 +139,14 @@ export type WeekBoard = {
   absences: BoardAbsence[];
   templates: BoardTemplate[];
   supplementTypes: BoardSupplementType[];
+  /** The organization's competences (for "Kræver kompetencer"). */
+  competences: { id: string; name: string }[];
   /** Posting dimensions with the values available in this department. */
   posting: PostingDimension[];
   /** The organization's norm percent defaults per shift kind. */
   normDefaults: NormDefaults;
+  /** How many must be on duty, per weekday and window ("Bemanding"). */
+  staffingNeeds: StaffingNeed[];
   pendingCount: number;
   canManage: boolean;
   canPublish: boolean;
@@ -148,13 +166,13 @@ export async function loadWeek(
     supabase
       .from("employee_department")
       .select(
-        "employee:employee!employee_department_organization_id_employee_id_fkey (id, first_name, last_name, birth_date, archived_at)",
+        "employee:employee!employee_department_organization_id_employee_id_fkey (id, first_name, last_name, birth_date, archived_at, wants_extra_work, extra_work_max_minutes)",
       )
       .eq("department_id", departmentId),
     supabase
       .from("shift")
       .select(
-        "id, employee_id, start_at, end_at, breaks, supplement_type_ids, posting_allocations, proposal_id, proposal:assistant_proposal!shift_proposal_fk (source), label, kind, norm_percent, norm_in_pay, status, published, archived_at, template_id",
+        "id, employee_id, start_at, end_at, breaks, supplement_type_ids, required_competence_ids, posting_allocations, proposal_id, proposal:assistant_proposal!shift_proposal_fk (source), label, kind, norm_percent, norm_in_pay, status, published, archived_at, template_id",
       )
       .eq("department_id", departmentId)
       .lt("start_at", to)
@@ -163,7 +181,7 @@ export async function loadWeek(
     supabase
       .from("shift_template")
       .select(
-        "id, name, start_time, end_time, breaks, supplement_type_ids, posting_values, label, kind, norm_percent, norm_in_pay, department_id",
+        "id, name, start_time, end_time, breaks, supplement_type_ids, required_competence_ids, posting_values, label, kind, norm_percent, norm_in_pay, department_id",
       )
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
@@ -176,7 +194,14 @@ export async function loadWeek(
   );
   const employeeMap = new Map<
     string,
-    { id: string; first_name: string; last_name: string; birth_date: string }
+    {
+      id: string;
+      first_name: string;
+      last_name: string;
+      birth_date: string;
+      wants_extra_work: boolean;
+      extra_work_max_minutes: number | null;
+    }
   >();
   for (const m of members ?? [])
     if (m.employee && !m.employee.archived_at) employeeMap.set(m.employee.id, m.employee);
@@ -187,12 +212,13 @@ export async function loadWeek(
   if (missing.length) {
     const { data: extra } = await supabase
       .from("employee")
-      .select("id, first_name, last_name, birth_date")
+      .select("id, first_name, last_name, birth_date, wants_extra_work, extra_work_max_minutes")
       .in("id", missing);
     for (const e of extra ?? []) employeeMap.set(e.id, e);
   }
   const employeeIds = [...employeeMap.keys()];
 
+  const usesWishes = await departmentUsesWishes(supabase, ctx.organization.id, departmentId);
   const [
     { data: availability },
     violations,
@@ -204,16 +230,18 @@ export async function loadWeek(
     { data: openCancellations },
     { data: settings },
   ] = await Promise.all([
-    supabase
-      .from("availability")
-      .select("id, employee_id, date, kind, from_time, to_time, note")
-      .in(
-        "employee_id",
-        employeeIds.length ? employeeIds : ["00000000-0000-0000-0000-000000000000"],
-      )
-      .is("archived_at", null)
-      .gte("date", weekStart)
-      .lte("date", weekEnd),
+    usesWishes
+      ? supabase
+          .from("availability")
+          .select("id, employee_id, date, kind, from_time, to_time, note")
+          .in(
+            "employee_id",
+            employeeIds.length ? employeeIds : ["00000000-0000-0000-0000-000000000000"],
+          )
+          .is("archived_at", null)
+          .gte("date", weekStart)
+          .lte("date", weekEnd)
+      : Promise.resolve({ data: [] as never[] }),
     validateWeek(supabase, {
       organizationId: ctx.organization.id,
       employeeIds,
@@ -222,14 +250,16 @@ export async function loadWeek(
     }),
     supabase
       .from("contract")
-      .select("employee_id, valid_from, valid_to, weekly_norm_minutes")
+      .select(
+        "employee_id, valid_from, valid_to, weekly_norm_minutes, agreement_id, local_agreement_id",
+      )
       .in(
         "employee_id",
         employeeIds.length ? employeeIds : ["00000000-0000-0000-0000-000000000000"],
       ),
     supabase
       .from("supplement_type")
-      .select("id, name, amount_type, amount")
+      .select("id, name, amount_type, amount, department_ids, agreement_ids")
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("name"),
@@ -305,6 +335,44 @@ export async function loadWeek(
     }
   }
 
+  // Competences: the names, and what each employee holds (for the warning on the card).
+  const [{ data: competenceRows }, { data: heldRows }, { data: needRows }] = await Promise.all([
+    supabase
+      .from("competence")
+      .select("id, name, archived_at")
+      .eq("organization_id", ctx.organization.id),
+    supabase
+      .from("employee_competence")
+      .select("employee_id, competence_id, valid_from, valid_to")
+      .in(
+        "employee_id",
+        employeeIds.length ? employeeIds : ["00000000-0000-0000-0000-000000000000"],
+      )
+      .is("archived_at", null),
+    supabase
+      .from("staffing_need")
+      .select("id, weekday, start_time, end_time, required")
+      .eq("department_id", departmentId)
+      .is("archived_at", null),
+  ]);
+  const competenceName = new Map((competenceRows ?? []).map((c) => [c.id, c.name]));
+  const missingFor = (employeeId: string | null, start: string, required: string[]) => {
+    if (!employeeId || required.length === 0) return [];
+    const day = localParts(start).date;
+    return required
+      .filter(
+        (c) =>
+          !(heldRows ?? []).some(
+            (h) =>
+              h.employee_id === employeeId &&
+              h.competence_id === c &&
+              h.valid_from <= day &&
+              (h.valid_to === null || h.valid_to >= day),
+          ),
+      )
+      .map((c) => competenceName.get(c) ?? "?");
+  };
+
   const normDefaults = normDefaultsFrom(settings);
   const cancelledShifts = new Set((openCancellations ?? []).map((c) => c.shift_id));
   const boardShifts: BoardShift[] = visibleShifts.map((s) => ({
@@ -314,6 +382,8 @@ export async function loadWeek(
     end: s.end_at,
     breaks: s.breaks as unknown as DbBreak[],
     supplementTypeIds: s.supplement_type_ids,
+    requiredCompetenceIds: s.required_competence_ids,
+    missingCompetences: missingFor(s.employee_id, s.start_at, s.required_competence_ids),
     postingAllocations: s.posting_allocations as unknown as PostingAllocation[],
     proposalId: s.proposal_id,
     proposalSource: (s.proposal?.source as "assistant" | "auto" | undefined) ?? null,
@@ -336,6 +406,7 @@ export async function loadWeek(
       id: e.id,
       name: `${e.first_name} ${e.last_name}`,
       young: ageOn(e.birth_date, weekStart) < 18 || ageOn(e.birth_date, weekEnd) < 18,
+      extraWork: e.wants_extra_work ? { maxMinutes: e.extra_work_max_minutes } : null,
       // Each shift counts with its share of the norm (e.g. on-call at 33 %).
       weekMinutes: boardShifts
         .filter((s) => s.employeeId === e.id && !s.removed)
@@ -349,6 +420,19 @@ export async function loadWeek(
           0,
         ),
       normMinutes: normFor(e.id),
+      agreementIds: [
+        ...new Set(
+          (contracts ?? [])
+            .filter(
+              (c) =>
+                c.employee_id === e.id &&
+                c.valid_from <= weekDays[6]! &&
+                (c.valid_to === null || c.valid_to >= weekDays[0]!),
+            )
+            .flatMap((c) => [c.agreement_id, c.local_agreement_id])
+            .filter((x): x is string => !!x),
+        ),
+      ],
       violations: byEmployee.get(e.id) ?? [],
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "da"));
@@ -375,18 +459,27 @@ export async function loadWeek(
       end: t.end_time.slice(0, 5),
       breaks: t.breaks as unknown as TemplateBreak[],
       supplementTypeIds: t.supplement_type_ids,
+      requiredCompetenceIds: t.required_competence_ids,
       postingValues: (t.posting_values ?? {}) as Record<string, string>,
       label: t.label,
       kind: t.kind,
       normPercent: t.norm_percent,
       normInPay: t.norm_in_pay,
     })),
-    supplementTypes: (supplementTypes ?? []).map((t) => ({
-      id: t.id,
-      name: t.name,
-      amountType: t.amount_type,
-      amount: t.amount,
-    })),
+    staffingNeeds: needRows ?? [],
+    competences: (competenceRows ?? [])
+      .filter((c) => !c.archived_at)
+      .map((c) => ({ id: c.id, name: c.name })),
+    // Only the supplements of this department ("Gælder for").
+    supplementTypes: (supplementTypes ?? [])
+      .filter((t) => t.department_ids.length === 0 || t.department_ids.includes(departmentId))
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        amountType: t.amount_type,
+        amount: t.amount,
+        agreementIds: t.agreement_ids,
+      })),
     posting: availablePosting(postingDimensions, departmentId),
     normDefaults,
     pendingCount: (shifts ?? []).filter(

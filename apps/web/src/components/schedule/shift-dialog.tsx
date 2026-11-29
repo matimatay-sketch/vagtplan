@@ -28,7 +28,7 @@ import type {
   BoardTemplate,
 } from "@/lib/schedule/load-week";
 import { da } from "@/lib/i18n/da";
-import { BreaksEditor, SupplementPicker } from "./breaks-editor";
+import { BreaksEditor, CompetencePicker, SupplementPicker } from "./breaks-editor";
 import { PostingEditor } from "@/components/posting/posting-editor";
 import {
   defaultPostingRows,
@@ -37,6 +37,18 @@ import {
   type PostingDimension,
 } from "@/lib/domain/posting";
 
+/** A supplement limited to agreements fits employees on one of them (an open shift: all). */
+function supplementFits(
+  o: BoardSupplementType,
+  employee: { agreementIds: string[] } | undefined,
+): boolean {
+  return (
+    o.agreementIds.length === 0 ||
+    !employee ||
+    employee.agreementIds.some((a) => o.agreementIds.includes(a))
+  );
+}
+
 export type ShiftDraft = { shift?: BoardShift; employeeId: string | null; date: string };
 
 type Props = {
@@ -44,6 +56,7 @@ type Props = {
   employees: BoardEmployee[];
   templates: BoardTemplate[];
   supplementTypes: BoardSupplementType[];
+  competenceOptions?: { id: string; name: string }[];
   posting: PostingDimension[];
   normDefaults: NormDefaults;
 };
@@ -76,6 +89,7 @@ function ShiftForm({
   employees,
   templates,
   supplementTypes,
+  competenceOptions = [],
   posting,
   normDefaults,
 }: Props & { draft: ShiftDraft; onDone: () => void }) {
@@ -105,6 +119,9 @@ function ShiftForm({
   const [supplements, setSupplements] = useState<string[]>(
     () => s?.supplementTypeIds ?? first?.supplementTypeIds ?? [],
   );
+  const [competences, setCompetences] = useState<string[]>(
+    () => s?.requiredCompetenceIds ?? first?.requiredCompetenceIds ?? [],
+  );
   const [postingRows, setPostingRows] = useState<EditablePostingRow[]>(() =>
     s ? postingToForm(s.postingAllocations) : defaultPostingRows(first?.postingValues),
   );
@@ -133,6 +150,7 @@ function ShiftForm({
     }));
     setBreaks(templateBreaksToForm(tpl.breaks));
     setSupplements(tpl.supplementTypeIds);
+    setCompetences(tpl.requiredCompetenceIds);
     if (Object.keys(tpl.postingValues).length)
       setPostingRows(defaultPostingRows(tpl.postingValues));
   };
@@ -143,6 +161,7 @@ function ShiftForm({
     (values.norm_percent ? 1 : 0) +
     (values.norm_in_pay ? 1 : 0) +
     (supplements.length ? 1 : 0) +
+    (competences.length ? 1 : 0) +
     (postingRows.length ? 1 : 0);
   const [moreOpen, setMoreOpen] = useState(advancedCount > 0);
   const advancedError = Object.keys(state.errors ?? {}).some(
@@ -265,9 +284,21 @@ function ShiftForm({
               />
             </div>
             <SupplementPicker
-              options={supplementTypes}
+              options={supplementTypes.filter(
+                (o) =>
+                  supplements.includes(o.id) ||
+                  supplementFits(
+                    o,
+                    employees.find((e) => e.id === values.employee_id),
+                  ),
+              )}
               value={supplements}
               onChange={setSupplements}
+            />
+            <CompetencePicker
+              options={competenceOptions}
+              value={competences}
+              onChange={setCompetences}
             />
             <PostingEditor
               dimensions={posting}

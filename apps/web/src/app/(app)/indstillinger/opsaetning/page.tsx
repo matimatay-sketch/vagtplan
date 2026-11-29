@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { HourAccounts } from "@/components/absence/hour-balances";
+import { PasswordPolicyForm } from "@/components/settings/password-policy-form";
 import { HelpTip } from "@/components/help/help";
 import { SubmitButton } from "@/components/form";
 import Link from "next/link";
@@ -22,10 +24,16 @@ import { loadOrganizationSettings } from "@/lib/schedule/validate-week";
 import { CustomRulesForm } from "@/components/settings/custom-rules";
 import {
   ArchiveDeviationReasonButton,
+  AutoStampOutForm,
+  TimeLockForm,
   DeviationReasonForm,
   DeviationThresholdForm,
 } from "@/components/settings/deviation-reasons";
 import { LazyDetails } from "@/components/lazy-details";
+import { EmployeeOptionToggle, ReleaseMinDaysForm } from "@/components/settings/employee-options";
+import { EmployeeGroups } from "@/components/settings/employee-groups";
+import { LogoForm } from "@/components/settings/logo-form";
+import { loadLogos } from "@/lib/logo";
 import { loadAgreements } from "@/lib/engine";
 import type { DeviationReason } from "@/lib/domain/deviation";
 import { da } from "@/lib/i18n/da";
@@ -55,11 +63,14 @@ export default async function SettingsPage() {
     { count: assistantUsage },
     { data: norm },
     { data: agreements },
+    { count: workplaceCount },
   ] = await Promise.all([
     loadOrganizationSettings(supabase, ctx.organization.id),
     supabase
       .from("supplement_type")
-      .select("id, name, pay_code, amount_type, amount, employee_selectable")
+      .select(
+        "id, name, pay_code, amount_type, amount, employee_selectable, department_ids, agreement_ids",
+      )
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("name"),
@@ -72,7 +83,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -82,20 +93,83 @@ export default async function SettingsPage() {
       .in("kind", ["agreement", "base"])
       .eq("is_example", false)
       .order("name"),
+    supabase
+      .from("workplace")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null),
   ]);
-  const [{ data: reasonRows }, engine] = await Promise.all([
+  const [
+    { data: reasonRows },
+    engine,
+    { data: departmentRows },
+    { data: groupRows },
+    { data: competenceRows },
+    { data: hourAccounts },
+  ] = await Promise.all([
     supabase
       .from("deviation_reason")
       .select(
-        "id, name, applies_to, treatment, time_off_mode, time_off_factor_bp, time_off_pay_code, absence_type",
+        "id, name, applies_to, treatment, time_off_mode, time_off_factor_bp, time_off_pay_code, absence_type, department_ids, agreement_ids, employee_group_ids",
       )
       .eq("organization_id", ctx.organization.id)
       .is("archived_at", null)
       .order("sort_order")
       .order("name"),
     loadAgreements(supabase),
+    supabase
+      .from("department")
+      .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("employee_group")
+      .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("competence")
+      .select("id, name")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("hour_account")
+      .select("id, name, pay_codes, absence_type")
+      .eq("organization_id", ctx.organization.id)
+      .is("archived_at", null)
+      .order("name"),
   ]);
-  const reasons = (reasonRows ?? []) as unknown as DeviationReason[];
+  const nameOf = new Map(
+    [...(departmentRows ?? []), ...(agreements ?? []), ...(groupRows ?? [])].map((x) => [
+      x.id,
+      x.name,
+    ]),
+  );
+  // "Gælder for: Butik; Detail" (empty when it applies to everyone).
+  const scopeText = (x: {
+    department_ids?: string[];
+    agreement_ids?: string[];
+    employee_group_ids?: string[];
+  }) => {
+    const parts = [x.department_ids, x.agreement_ids, x.employee_group_ids]
+      .filter((l): l is string[] => !!l && l.length > 0)
+      .map((l) => l.map((id) => nameOf.get(id) ?? "?").join(", "));
+    return parts.length ? da.scope.summary(parts) : "";
+  };
+  const scope = {
+    departments: departmentRows ?? [],
+    agreements: (agreements ?? []).map((a) => ({ id: a.id, name: a.name })),
+    groups: groupRows ?? [],
+  };
+  const logos = await loadLogos(supabase);
+  const reasons = (reasonRows ?? []) as unknown as (DeviationReason & {
+    department_ids: string[];
+    agreement_ids: string[];
+    employee_group_ids: string[];
+  })[];
   // Absence types in the organization's agreements (for "the missing time becomes absence").
   const absenceTypes = new Map<string, string>();
   for (const docs of Object.values(engine.registry))
@@ -110,6 +184,7 @@ export default async function SettingsPage() {
     .sort((a, b) => a.label.localeCompare(b.label, "da"));
   const links = [
     { href: "/indstillinger/lonperioder", label: da.nav.payPeriodGroups, show: true },
+    { href: "/indstillinger/arbejdspladser", label: da.workplaces.title, show: true },
     {
       href: "/indstillinger/overenskomster",
       label: da.nav.agreements,
@@ -202,6 +277,20 @@ export default async function SettingsPage() {
               <AlertDescription>{t.rulesWarning}</AlertDescription>
             </Alert>
             <RuleHandlingForm handling={settings.rule_handling} />
+            <section className="grid gap-3 border-t pt-4" aria-labelledby="auto-stamp-out-title">
+              <h3 id="auto-stamp-out-title" className="flex items-center gap-1 font-semibold">
+                {da.autoStampOut.title}
+                <HelpTip>{da.autoStampOut.help}</HelpTip>
+              </h3>
+              <AutoStampOutForm hours={norm?.auto_stamp_out_hours ?? null} />
+            </section>
+            <section className="grid gap-3 border-t pt-4" aria-labelledby="time-lock-title">
+              <h3 id="time-lock-title" className="flex items-center gap-1 font-semibold">
+                {da.timeLock.title}
+                <HelpTip>{da.timeLock.help}</HelpTip>
+              </h3>
+              <TimeLockForm date={norm?.time_locked_before ?? null} />
+            </section>
             <section className="grid gap-3 border-t pt-4" aria-labelledby="custom-rules-title">
               <h3 id="custom-rules-title" className="flex items-center gap-1 font-semibold">
                 {da.customRules.title}
@@ -240,12 +329,21 @@ export default async function SettingsPage() {
                           {" · "}
                           {r.applies_to.map((x) => da.deviationReasons.situations[x]).join(", ")}
                         </span>
+                        {scopeText(r) ? (
+                          <span className="text-xs text-muted-foreground" data-testid="scope-text">
+                            {scopeText(r)}
+                          </span>
+                        ) : null}
                       </div>
                       <ArchiveDeviationReasonButton id={r.id} name={r.name} />
                     </div>
                     <LazyDetails className="text-sm" summary={da.deviationReasons.edit}>
                       <div className="mt-3">
-                        <DeviationReasonForm initial={r} absenceTypes={absenceTypeList} />
+                        <DeviationReasonForm
+                          initial={r}
+                          absenceTypes={absenceTypeList}
+                          scope={scope}
+                        />
                       </div>
                     </LazyDetails>
                   </li>
@@ -254,7 +352,7 @@ export default async function SettingsPage() {
             )}
             <div className="grid gap-2 border-t pt-4">
               <h3 className="font-semibold">{da.deviationReasons.newTitle}</h3>
-              <DeviationReasonForm absenceTypes={absenceTypeList} />
+              <DeviationReasonForm absenceTypes={absenceTypeList} scope={scope} />
             </div>
           </CardContent>
         </Card>
@@ -266,7 +364,7 @@ export default async function SettingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <SupplementTypeForm />
+            <SupplementTypeForm scope={scope} />
             <ul className="grid gap-2" data-testid="supplement-types">
               {(supplements ?? []).length === 0 ? (
                 <li className="text-sm text-muted-foreground">{t.noSupplements}</li>
@@ -282,9 +380,17 @@ export default async function SettingsPage() {
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
                       {s.pay_code}
                     </span>
+                    {scopeText(s) ? (
+                      <span
+                        className="block text-xs text-muted-foreground"
+                        data-testid="scope-text"
+                      >
+                        {scopeText(s)}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="ml-auto flex items-center gap-2">
-                    <EditSupplementButton supplement={s} />
+                    <EditSupplementButton supplement={s} scope={scope} />
                     <form action={setSupplementSelectableAction}>
                       <input type="hidden" name="id" value={s.id} />
                       <input
@@ -318,6 +424,91 @@ export default async function SettingsPage() {
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {da.logo.title}
+              <HelpTip>{da.logo.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LogoForm url={logos[ctx.organization.id] ?? null} />
+          </CardContent>
+        </Card>
+        <Card data-testid="employee-groups-card">
+          <CardHeader>
+            <CardTitle>
+              {da.employeeGroups.title}
+              <HelpTip>{da.employeeGroups.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EmployeeGroups groups={groupRows ?? []} />
+          </CardContent>
+        </Card>
+        <Card data-testid="hour-accounts">
+          <CardHeader>
+            <CardTitle>
+              {da.hourBalances.title}
+              <HelpTip>{da.hourBalances.settingsHelp}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <HourAccounts accounts={hourAccounts ?? []} />
+          </CardContent>
+        </Card>
+        <Card data-testid="password-policy">
+          <CardHeader>
+            <CardTitle>
+              {da.password.policyTitle}
+              <HelpTip>{da.password.policyHelp}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PasswordPolicyForm
+              minLength={norm?.password_min_length ?? 10}
+              requireMixed={norm?.password_require_mixed ?? true}
+            />
+          </CardContent>
+        </Card>
+        <Card data-testid="competences-card">
+          <CardHeader>
+            <CardTitle>
+              {da.competences.title}
+              <HelpTip>{da.competences.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EmployeeGroups groups={competenceRows ?? []} kind="competence" />
+          </CardContent>
+        </Card>
+        <Card data-testid="employee-options">
+          <CardHeader>
+            <CardTitle>
+              {da.employeeOptions.title}
+              <HelpTip>{da.employeeOptions.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 text-sm">
+            <EmployeeOptionToggle
+              option="availability_enabled"
+              enabled={norm?.availability_enabled ?? true}
+            />
+            <EmployeeOptionToggle
+              option="geofence_enabled"
+              enabled={norm?.geofence_enabled ?? false}
+            >
+              <Link
+                href="/indstillinger/arbejdspladser"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                {da.employeeOptions.workplaces(workplaceCount ?? 0)}
+              </Link>
+            </EmployeeOptionToggle>
+            <ReleaseMinDaysForm days={norm?.release_min_days ?? 0} />
+            <p className="text-muted-foreground">{da.employeeOptions.notice}</p>
           </CardContent>
         </Card>
         <Card data-testid="assistant-settings">
