@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { HourAccounts } from "@/components/absence/hour-balances";
+import { SmsSettingsForm } from "@/components/sms/sms-settings-form";
+import { smsConfigured } from "@/lib/sms/send";
 import { PasswordPolicyForm } from "@/components/settings/password-policy-form";
 import { HelpTip } from "@/components/help/help";
 import { SubmitButton } from "@/components/form";
@@ -83,7 +85,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -457,6 +459,22 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <HourAccounts accounts={hourAccounts ?? []} />
+          </CardContent>
+        </Card>
+        <Card data-testid="sms-settings">
+          <CardHeader>
+            <CardTitle>
+              {da.sms.title}
+              <HelpTip>{da.sms.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SmsSettingsForm
+              enabled={norm?.sms_enabled ?? false}
+              sender={norm?.sms_sender ?? "Turnus"}
+              kinds={norm?.sms_kinds ?? ["schedule", "message"]}
+              configured={smsConfigured()}
+            />
           </CardContent>
         </Card>
         <Card data-testid="password-policy">

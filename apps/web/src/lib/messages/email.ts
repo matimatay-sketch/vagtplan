@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
 import { messageEmail, type MessageEmailPayload } from "@/lib/domain/message-email";
 import { dispatchPush } from "@/lib/push/send";
+import { dispatchSms } from "@/lib/sms/send";
 
 /** E-mail is sent when SMTP_URL is set (e.g. smtps://user:pass@smtp.example.eu:465). */
 export function emailConfigured(): boolean {
@@ -52,11 +53,11 @@ export async function dispatchEmails(limit = 20): Promise<number> {
   return data.length;
 }
 
-/** Sends pending e-mails and push notifications after the response (the database fills the outboxes). */
+/** Sends pending e-mails, push notifications and SMS after the response (the database fills the outboxes). */
 export function sendEmailsSoon() {
   after(async () => {
     try {
-      await Promise.all([dispatchEmails(), dispatchPush()]);
+      await Promise.all([dispatchEmails(), dispatchPush(), dispatchSms()]);
     } catch (e) {
       console.error("notifications", e);
     }

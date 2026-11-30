@@ -96,6 +96,18 @@ Supabase' indbyggede e-mail sender kun til projektets egne medlemmer og har en l
 
 Før rigtige brugere inviteres, skal der sættes en rigtig mailudbyder op under **Authentication → Emails → SMTP Settings**. Vælg en udbyder med EU-datacenter.
 
+## SMS
+
+Turnus sender SMS om ændrede vagter, nye beskeder (aldrig selve teksten) og login-links, når virksomheden har slået SMS til på Opsætning. Udbyderen vælges på serveren i Vercel:
+
+| Variabel           | Værdi                                                   |
+| ------------------ | ------------------------------------------------------- |
+| `SMS_PROVIDER`     | `gatewayapi`                                            |
+| `GATEWAYAPI_TOKEN` | API-token fra GatewayAPI (EU-kontoen)                   |
+| `GATEWAYAPI_URL`   | Valgfri. Standard er `https://gatewayapi.eu/rest/mtsms` |
+
+Uden udbyder venter SMS i køen (`sms_outbox`), indtil den er sat op. Indgå en databehandleraftale med udbyderen, før rigtige telefonnumre sendes. En anden udbyder er en ny adapter i `apps/web/src/lib/sms/send.ts`.
+
 ## Drift
 
 - **Nye databaseændringer**: merges til `main`, hvorefter `Deploy database` kører af sig selv.

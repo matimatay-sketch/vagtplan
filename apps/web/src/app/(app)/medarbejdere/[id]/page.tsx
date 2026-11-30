@@ -16,6 +16,7 @@ import { EmployeeCompetences } from "@/components/employees/employee-competences
 import { EmployeeForm } from "@/components/employees/employee-form";
 import { EndContractForm, NewContractForm } from "@/components/employees/contract-forms";
 import { InviteForm } from "@/components/employees/invite-form";
+import { LoginSmsButton } from "@/components/sms/login-sms-button";
 import { ImpersonateButton } from "@/components/impersonation/impersonate-button";
 import { MemberProfileForm } from "@/components/employees/profile-form";
 import { ApproverForm } from "@/components/employees/approver-form";
@@ -92,7 +93,7 @@ export default async function EmployeePage({
       .order("name"),
     supabase
       .from("organization_settings")
-      .select("default_agreement_id")
+      .select("default_agreement_id, sms_enabled")
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
     supabase
@@ -652,6 +653,11 @@ export default async function EmployeePage({
                   employeeId={employee.id}
                   name={`${employee.first_name} ${employee.last_name}`}
                 />
+              </CardContent>
+            ) : null}
+            {canInvite && orgSettings?.sms_enabled && employee.phone ? (
+              <CardContent>
+                <LoginSmsButton employeeId={employee.id} />
               </CardContent>
             ) : null}
             {(employee.user_id && !employee.login_placeholder) || !canInvite ? null : (
