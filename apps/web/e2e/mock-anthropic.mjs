@@ -8,6 +8,8 @@ const requests = [];
 const webhooks = [];
 // Web Push deliveries (encrypted; the tests count them per endpoint).
 const pushes = [];
+// SMS sent through the "webhook" SMS provider.
+const smses = [];
 let proposalCalls = 0;
 
 function sse(res, text) {
@@ -103,6 +105,19 @@ createServer((req, res) => {
       res.end();
     });
     return;
+  }
+  if (req.method === "POST" && req.url === "/__sms") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      smses.push(JSON.parse(raw));
+      res.end("ok");
+    });
+    return;
+  }
+  if (req.method === "GET" && req.url === "/__smses") {
+    res.setHeader("content-type", "application/json");
+    return res.end(JSON.stringify(smses));
   }
   if (req.method === "GET" && req.url === "/__pushes") {
     res.setHeader("content-type", "application/json");

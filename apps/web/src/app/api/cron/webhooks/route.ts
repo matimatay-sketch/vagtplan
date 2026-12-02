@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { dispatchWebhooks } from "@/lib/api/webhooks";
 import { dispatchEmails } from "@/lib/messages/email";
 import { dispatchPush } from "@/lib/push/send";
+import { dispatchSms } from "@/lib/sms/send";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /** Sends due webhook deliveries, automatic reminders and notification e-mails and push notifications (retries). Called by Vercel Cron with CRON_SECRET. */
@@ -31,10 +32,17 @@ export async function GET(req: Request) {
     push += n;
     if (n < 50) break;
   }
+  let sms = 0;
+  for (let i = 0; i < 5; i++) {
+    const n = await dispatchSms(50);
+    sms += n;
+    if (n < 50) break;
+  }
   return NextResponse.json({
     sent,
     emails,
     push,
+    sms,
     reminders: reminders ?? 0,
     autoClosed: autoClosed ?? 0,
   });

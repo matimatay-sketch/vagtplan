@@ -16,6 +16,7 @@ import { CalendarFeedCard } from "@/components/notifications/calendar-feed-card"
 import { hasAny } from "@/lib/permissions";
 import { SecurityCard } from "@/components/security/security-card";
 import { ExtraWorkCard } from "@/components/profile/extra-work-card";
+import { SmsPreferences } from "@/components/sms/sms-preferences";
 
 export const metadata: Metadata = { title: "Min profil" };
 
@@ -44,11 +45,43 @@ export default async function ProfilePage() {
       .is("archived_at", null)
       .maybeSingle(),
   ]);
-  const [{ data: policy }, { data: mfaRequired }, { data: factors }] = await Promise.all([
+  const [
+    { data: policy },
+    { data: mfaRequired },
+    { data: factors },
+    { data: smsOrg },
+    { data: smsMine },
+  ] = await Promise.all([
     supabase.rpc("my_password_policy").single(),
     supabase.rpc("my_mfa_required"),
     supabase.auth.mfa.listFactors(),
+    supabase
+      .from("organization_settings")
+      .select("sms_enabled")
+      .eq("organization_id", ctx.organization.id)
+      .maybeSingle(),
+    supabase
+      .from("notification_setting")
+      .select("sms_schedule, sms_messages")
+      .eq("organization_id", ctx.organization.id)
+      .eq("user_id", ctx.userId)
+      .maybeSingle(),
   ]);
+  const smsCard = (hasPhone: boolean) =>
+    smsOrg?.sms_enabled ? (
+      <Card>
+        <CardHeader>
+          <CardTitle>{da.sms.title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SmsPreferences
+            schedule={smsMine?.sms_schedule ?? true}
+            messages={smsMine?.sms_messages ?? true}
+            hasPhone={hasPhone}
+          />
+        </CardContent>
+      </Card>
+    ) : null;
   const security = (
     <SecurityCard
       policy={policy ?? { min_length: 10, require_mixed: true }}
@@ -155,6 +188,7 @@ export default async function ProfilePage() {
         {notifications}
         <CalendarFeedCard activeSince={feed?.created_at ?? null} />
         <ExtraWorkCard wants={me.wants_extra_work} maxMinutes={me.extra_work_max_minutes} />
+        {smsCard(!!me.phone)}
         {security}
       </div>
     </>

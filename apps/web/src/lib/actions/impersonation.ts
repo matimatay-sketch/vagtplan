@@ -11,6 +11,7 @@ import {
 } from "@/lib/supabase/server";
 import { seal, unseal } from "@/lib/impersonation-seal";
 import { da } from "@/lib/i18n/da";
+import { ensurePlaceholderLogin } from "@/lib/placeholder-login";
 
 const t = da.impersonation;
 const secret = () => {
@@ -34,7 +35,7 @@ const cookieOptions = {
  * in a cookie and restored by stopImpersonationAction.
  */
 export async function impersonateAction(employeeId: string): Promise<{ message: string } | void> {
-  const ctx = await requireContext(["users.impersonate"]);
+  await requireContext(["users.impersonate"]);
   const id = z.guid().parse(employeeId);
   const supabase = await createClient();
   const { data: check } = await supabase.rpc("can_impersonate", { p_employee_id: id });
@@ -47,37 +48,16 @@ export async function impersonateAction(employeeId: string): Promise<{ message: 
   if (!session) return { message: da.common.notAllowed };
 
   const service = createServiceClient();
-  let email = c.email;
+  let email: string | null = c.email;
   if (!c.user_id) {
     // A login without e-mail: confirmed, no password, never sent anywhere.
     const { data: employee } = await supabase
       .from("employee")
-      .select("id, organization_id")
+      .select("organization_id")
       .eq("id", id)
       .single();
-    const { data: org } = await supabase
-      .from("organization")
-      .select("default_profile_id")
-      .eq("id", ctx.organization.id)
-      .single();
-    if (!employee || !org?.default_profile_id) return { message: da.common.unknownError };
-    email = `medarbejder-${id}@login.turnus.invalid`;
-    const { data: created, error } = await service.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      app_metadata: { turnus_placeholder: true },
-    });
-    if (error || !created.user) return { message: da.common.unknownError };
-    const userId = created.user.id;
-    const [{ error: memberError }, { error: linkError }] = await Promise.all([
-      service.from("membership").insert({
-        organization_id: employee.organization_id,
-        user_id: userId,
-        profile_id: org.default_profile_id,
-      }),
-      service.from("employee").update({ user_id: userId, login_placeholder: true }).eq("id", id),
-    ]);
-    if (memberError || linkError) return { message: da.common.unknownError };
+    if (!employee) return { message: da.common.unknownError };
+    email = await ensurePlaceholderLogin(supabase, service, employee.organization_id, id);
   }
   if (!email) return { message: da.common.unknownError };
 

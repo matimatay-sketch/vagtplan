@@ -4,6 +4,7 @@ import webpush from "web-push";
 import { createServiceClient } from "@/lib/supabase/server";
 import { pushNotification, type PushKind } from "@/lib/domain/push-notification";
 import { fcmConfigured, sendFcm } from "./fcm";
+import { dispatchSms } from "@/lib/sms/send";
 
 /**
  * Push notifications: Web Push (browsers and the installed web app) with the
@@ -88,11 +89,11 @@ export async function dispatchPush(limit = 50): Promise<number> {
   return data.length;
 }
 
-/** Sends pending push notifications after the response (the database fills the outbox). */
+/** Sends pending push notifications and SMS after the response (the database fills the outboxes). */
 export function sendPushSoon() {
   after(async () => {
     try {
-      await dispatchPush();
+      await Promise.all([dispatchPush(), dispatchSms()]);
     } catch (e) {
       console.error("push", e);
     }

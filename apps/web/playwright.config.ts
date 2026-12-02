@@ -52,6 +52,9 @@ export default defineConfig({
         NEXT_PUBLIC_VAPID_PUBLIC_KEY: vapid.publicKey,
         VAPID_PRIVATE_KEY: vapid.privateKey,
         VAPID_SUBJECT: "mailto:test@turnus.test",
+        // SMS go to the mock's receiver.
+        SMS_PROVIDER: "webhook",
+        SMS_WEBHOOK_URL: "http://127.0.0.1:4545/__sms",
       },
     },
   ],

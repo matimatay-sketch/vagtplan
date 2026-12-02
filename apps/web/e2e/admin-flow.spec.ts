@@ -33,11 +33,12 @@ test("admin creates a department, an employee and a contract", async ({ page }) 
   await expect(page.getByRole("heading", { name: /Emil Elev/ })).toBeVisible();
   await expect(page.getByText("Ung under 18").first()).toBeVisible();
 
-  // Contract
+  // Contract, starting next year so it is always "Fremtidig"
+  const nextYear = new Date().getUTCFullYear() + 1;
   await page.getByLabel("Timer pr. uge").fill("8,5");
   await page.getByLabel("Lønform").selectOption("hourly");
   await page.getByLabel("Lønperiode-gruppe").selectOption({ label: "Timelønnede (14 dage)" });
-  await page.getByLabel("Gyldig fra").fill("2026-12-01");
+  await page.getByLabel("Gyldig fra").fill(`${nextYear}-01-01`);
   await page.getByRole("button", { name: "Ny kontrakt" }).click();
   const contract = page.getByTestId("contract");
   await expect(contract).toHaveCount(1);
@@ -46,7 +47,7 @@ test("admin creates a department, an employee and a contract", async ({ page }) 
 
   // Overlap is rejected with a clear message
   await page.getByText("Ny kontrakt").first().click();
-  await page.getByLabel("Gyldig fra").fill("2027-01-01");
+  await page.getByLabel("Gyldig fra").fill(`${nextYear}-02-01`);
   await page.getByRole("button", { name: "Ny kontrakt" }).click();
   await expect(page.getByText(/overlapper en eksisterende kontrakt/)).toBeVisible();
 });
