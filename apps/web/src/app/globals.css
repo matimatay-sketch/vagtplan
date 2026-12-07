@@ -150,6 +150,25 @@
   body {
     @apply bg-background text-foreground;
   }
+  /*
+   * iOS Safari draws date and time fields natively: they ignore the width and
+   * height they are given, overflow their grid cell, and an empty one is lower
+   * than a filled one. Without the native look they size like other inputs;
+   * tapping still opens the iOS picker.
+   */
+  @supports (-webkit-touch-callout: none) {
+    input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      max-width: 100%;
+      display: block;
+    }
+    input::-webkit-date-and-time-value {
+      text-align: start;
+      min-height: 1.5em;
+    }
+  }
   h1,
   h2,
   h3 {
