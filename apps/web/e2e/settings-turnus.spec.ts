@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { login, users, openMoreSettings } from "./helpers";
 
 function mondayIn(weeks: number): string {
@@ -113,6 +113,9 @@ test("shift with paid and unpaid breaks and a supplement; hours shown against th
 
   await login(page, users.manager);
   await page.goto(`/vagtplan?uge=${week}`);
+  // Other tests may have planned Mads in the same week: compare with the hours before.
+  const normHours = page.locator(`tr[data-row="${MADS}"]`).getByTestId("norm-hours");
+  const hoursBefore = await plannedHours(normHours);
   const form = await openNewShift(page, MADS, week);
   const editor = form.getByTestId("breaks-editor");
   await editor.getByRole("button", { name: "Tilføj pause" }).click();
@@ -126,12 +129,14 @@ test("shift with paid and unpaid breaks and a supplement; hours shown against th
   await form.getByRole("button", { name: "Gem vagt" }).click();
   await expect(form).toHaveCount(0);
 
-  const card = cell(page, MADS, week).getByTestId("shift-card");
+  const card = cell(page, MADS, week)
+    .getByTestId("shift-card")
+    .filter({ has: page.getByTestId("supplement-badge") })
+    .last();
   await expect(card.getByTestId("supplement-badge")).toHaveText("+1");
-  // Mads has a 25-hour contract; 8 hours minus 30 unpaid minutes = 7.5 hours.
-  await expect(page.locator(`tr[data-row="${MADS}"]`).getByTestId("norm-hours")).toHaveText(
-    "7,5 / 25 t",
-  );
+  // Mads has a 25-hour contract; 8 hours minus 30 unpaid minutes = 7.5 hours more.
+  await expect(normHours).toHaveText(/\/ 25 t$/);
+  await expect.poll(() => plannedHours(normHours)).toBe(hoursBefore + 7.5);
 
   await card.click();
   const edit = page.getByTestId("shift-form");
@@ -210,3 +215,11 @@ test("turnus: build a 2-week rotation, roll it out, edit it and roll out again",
   await expect(cell(page, MADS, start).getByTestId("shift-card")).toHaveCount(1);
   await expect(cell(page, MADS, start).getByTestId("shift-card")).toContainText("09:00–17:00");
 });
+
+/** The planned hours in "7,5 / 25 t" (0 when the employee has no shifts yet). */
+async function plannedHours(normHours: Locator): Promise<number> {
+  if ((await normHours.count()) === 0) return 0;
+  const text = (await normHours.textContent()) ?? "";
+  const m = /^([\d,]+)/.exec(text.trim());
+  return m ? Number(m[1]!.replace(",", ".")) : 0;
+}
