@@ -106,6 +106,8 @@ export type ExportRow = {
   periodEnd: string;
   /** Absence: days in hundredths (100 = one day). */
   quantityDays?: number;
+  /** Absence: hours or days as the agreement says for the type (otherwise the template's `absenceUnit`). */
+  absenceUnit?: "hours" | "days";
   /** The row's own first and last date (absence); pay lines use the period. */
   dateFrom?: string;
   dateTo?: string;
@@ -240,7 +242,7 @@ export function renderExport(
         return r.unit === "km" ? km(r.quantityMinutes, settings.decimal) : "";
       case "quantity":
         if (isAbsence(r))
-          return settings.absenceUnit === "days"
+          return (r.absenceUnit ?? settings.absenceUnit) === "days"
             ? hundredths(r.quantityDays ?? 0, settings.decimal)
             : hours(r.quantityMinutes, settings.decimal);
         return isTime(r)

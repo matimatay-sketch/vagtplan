@@ -314,6 +314,8 @@ export const ruleSchemas = {
           counts_towards_norm: z.boolean(),
           /** Paid only from this seniority (months); before that unpaid with a note (e.g. sygedagpenge). */
           paid_from_seniority_months: z.number().int().min(0).nullable().default(null),
+          /** How the payroll export counts it: hours (the day's norm), days, or as the export template says. */
+          export_unit: z.enum(["template", "hours", "days"]).default("template"),
           entitlement: z
             .object({
               days: z.number().min(0),

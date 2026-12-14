@@ -74,6 +74,7 @@ describe("initialValue", () => {
       pay_code: null,
       counts_towards_norm: false,
       paid_from_seniority_months: null,
+      export_unit: "template",
       entitlement: null,
     });
   });

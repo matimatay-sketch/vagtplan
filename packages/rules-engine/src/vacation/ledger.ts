@@ -194,14 +194,19 @@ export function mainHolidayStatus(
   };
 }
 
+export type LeaveType = {
+  code: string;
+  label: string;
+  hasBalance: boolean;
+  /** Set when the agreement says how the payroll export counts it (otherwise the export template decides). */
+  exportUnit?: "hours" | "days";
+};
+
 /** Leave types an employee can request on a date: vacation, extra days and the agreement's absence types. */
-export function leaveTypes(
-  input: EngineInput,
-  date: IsoDate,
-): { code: string; label: string; hasBalance: boolean }[] {
+export function leaveTypes(input: EngineInput, date: IsoDate): LeaveType[] {
   const ctx = new EngineContext(input);
   if (!ctx.contractOn(date)) return [];
-  const out: { code: string; label: string; hasBalance: boolean }[] = [];
+  const out: LeaveType[] = [];
   const vacation = ctx.rule(date, "vacation");
   if (vacation) {
     out.push({ code: "vacation", label: "Ferie", hasBalance: true });
@@ -209,7 +214,12 @@ export function leaveTypes(
       out.push({ code: "extra", label: "Feriefridag", hasBalance: true });
   }
   for (const t of ctx.rule(date, "absence")?.params.types ?? [])
-    out.push({ code: t.code, label: t.label, hasBalance: t.entitlement !== null });
+    out.push({
+      code: t.code,
+      label: t.label,
+      hasBalance: t.entitlement !== null,
+      ...(t.export_unit !== "template" ? { exportUnit: t.export_unit } : {}),
+    });
   return out;
 }
 

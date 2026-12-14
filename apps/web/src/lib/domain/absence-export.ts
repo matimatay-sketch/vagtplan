@@ -8,7 +8,14 @@ type IsoDate = string;
 
 export function absenceExportRows(input: {
   employee: { number: string; name: string };
-  absences: readonly { code: string; label: string; from: IsoDate; to: IsoDate }[];
+  absences: readonly {
+    code: string;
+    label: string;
+    from: IsoDate;
+    to: IsoDate;
+    /** The agreement's export unit for the type, if it sets one. */
+    unit?: "hours" | "days";
+  }[];
   period: { start: IsoDate; end: IsoDate };
   /** Leave days from–to (weekdays without holidays, or planned days). */
   daysOf: (from: IsoDate, to: IsoDate) => readonly IsoDate[];
@@ -38,6 +45,7 @@ export function absenceExportRows(input: {
         periodEnd: period.end,
         dateFrom: from,
         dateTo: to,
+        ...(a.unit ? { absenceUnit: a.unit } : {}),
       },
     ];
   });
