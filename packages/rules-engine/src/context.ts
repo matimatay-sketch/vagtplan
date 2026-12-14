@@ -1,6 +1,7 @@
 import { Temporal } from "temporal-polyfill";
 import { buildHolidayCalendar, type HolidayInfo } from "./calendar/holidays";
 import {
+  resolutionKey,
   resolveAgreement,
   type ResolvedAgreement,
   type ResolvedRule,
@@ -25,6 +26,8 @@ type DayRules = { contract: ContractFacts; resolved: ResolvedAgreement } | null;
 export class EngineContext {
   readonly tz: string;
   private readonly dayCache = new Map<IsoDate, DayRules>();
+  /** Resolution is the same for every date in force of the same versions and contract. */
+  private readonly resolvedCache = new Map<string, ResolvedAgreement>();
   private readonly holidayCache = new Map<string, Map<IsoDate, HolidayInfo>>();
   private readonly warningKeys = new Set<string>();
   readonly resolutionWarnings: ResolutionWarning[] = [];
@@ -71,13 +74,20 @@ export class EngineContext {
     const contract = this.contractOn(date);
     let value: DayRules = null;
     if (contract) {
-      const resolved = resolveAgreement(this.input.registry, {
+      const req = {
         agreementId: contract.agreementId,
         localAgreementId: contract.localAgreementId,
         contractOverrides: contract.overrides,
         organizationLayer: this.input.organizationLayer ?? null,
         date,
-      });
+      };
+      const key = `${this.input.contracts.indexOf(contract)}|${resolutionKey(this.input.registry, req)}`;
+      let shared = this.resolvedCache.get(key);
+      if (!shared) {
+        shared = resolveAgreement(this.input.registry, req);
+        this.resolvedCache.set(key, shared);
+      }
+      const resolved = shared.date === date ? shared : { ...shared, date };
       for (const w of resolved.warnings) {
         const key = JSON.stringify(w);
         if (!this.warningKeys.has(key)) {

@@ -88,13 +88,13 @@ export async function ensureAccruals(
 ): Promise<void> {
   const today = todayIn(ctx.organization.timezone);
   const service = createServiceClient();
-  for (const [employeeId, input] of inputs) {
-    if (input.contracts.length === 0 || !(await canSeeLeave(supabase, ctx, employeeId))) continue;
+  const post = async (employeeId: string, input: EngineInput) => {
+    if (input.contracts.length === 0 || !(await canSeeLeave(supabase, ctx, employeeId))) return;
     let accruals: LeavePosting[];
     try {
       accruals = leaveAccruals(input, today);
     } catch {
-      continue; // Incomplete agreement data: nothing to post.
+      return; // Incomplete agreement data: nothing to post.
     }
     const postings = accruals.map((p: LeavePosting) => ({
       account: p.account,
@@ -106,7 +106,11 @@ export async function ensureAccruals(
     }));
     if (postings.length)
       await service.rpc("post_leave_accruals", { p_employee_id: employeeId, p_postings: postings });
-  }
+  };
+  // A few employees at a time: each needs several round trips to the database.
+  const entries = [...inputs];
+  for (let i = 0; i < entries.length; i += 8)
+    await Promise.all(entries.slice(i, i + 8).map(([id, input]) => post(id, input)));
 }
 
 export async function loadLeave(

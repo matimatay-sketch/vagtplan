@@ -67,7 +67,7 @@ export default async function AbsenceAdminPage() {
     const e = visible.find((x) => x.id === id);
     return Boolean(e && (approverOf.has(id) || can("absence.approve", e)));
   };
-  const pending = listed.filter((a) => a.status === "requested");
+  const pending = listed.filter((a) => a.status === "requested" && canDecide(a.employeeId));
   const upcoming = listed.filter((a) => a.status === "approved" && a.to >= today);
 
   return (
@@ -77,11 +77,7 @@ export default async function AbsenceAdminPage() {
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">{t.pending}</h2>
           {pending.length ? (
-            <AbsenceList
-              testId="pending-absences"
-              rows={pending.filter((a) => canDecide(a.employeeId))}
-              decide
-            />
+            <AbsenceList testId="pending-absences" rows={pending} decide />
           ) : (
             <p className="text-sm text-muted-foreground">{t.noPending}</p>
           )}

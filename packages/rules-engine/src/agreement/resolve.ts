@@ -164,6 +164,19 @@ function finalize(id: string, draft: Draft): ResolvedRule {
 }
 
 /**
+ * Identifies the agreement versions a resolution on `date` reads. Two dates
+ * with the same key resolve to the same rules (apart from `date`).
+ */
+export function resolutionKey(
+  registry: AgreementRegistry,
+  req: Pick<ResolveRequest, "agreementId" | "localAgreementId" | "date">,
+): string {
+  const chain = chainFor(registry, req.agreementId, req.date);
+  if (req.localAgreementId) chain.push(versionOn(registry, req.localAgreementId, req.date));
+  return chain.map((d) => `${d.id}@${d.version}`).join(">");
+}
+
+/**
  * Resolves the rules that apply to one contract on one date by layering
  * basis-dk → agreement chain → local agreement → contract overrides.
  */
