@@ -259,6 +259,18 @@ describe("renderExport – pay lines, absence or both", () => {
     );
   });
 
+  it("the agreement's unit for an absence type wins over the template's", () => {
+    const sickInDays = { ...sick, absenceUnit: "days" as const };
+    const vacationInHours = { ...vacation, absenceUnit: "hours" as const };
+    expect(renderExport(settings({ content: "absence" }), [sickInDays, vacation]).text).toBe(
+      "Fravær;sick;2,00;2027-01-05;2027-01-06\nFravær;vacation;3,70;2027-01-08;2027-01-08\n",
+    );
+    expect(
+      renderExport(settings({ content: "absence", absenceUnit: "days" }), [sick, vacationInHours])
+        .text,
+    ).toBe("Fravær;sick;2,00;2027-01-05;2027-01-06\nFravær;vacation;3,70;2027-01-08;2027-01-08\n");
+  });
+
   it("absence codes follow the code map; days and hours columns; grouped per type", () => {
     const r = renderExport(
       exportSettingsSchema.parse({

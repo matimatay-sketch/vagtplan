@@ -50,7 +50,22 @@ async function timeEntries(supabase: Client, q: Query) {
       breaks: (r.breaks ?? []) as unknown as DbBreak[],
       status: r.status,
       source: r.source,
+      entryId: r.entry_id,
     }));
+}
+
+/** Descriptions of the registrations (not in time_overview), read with the same row access. */
+async function descriptions(supabase: Client, ids: string[]) {
+  const out = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data } = await supabase
+      .from("time_entry")
+      .select("id, description")
+      .in("id", ids.slice(i, i + 150))
+      .not("description", "is", null);
+    for (const x of data ?? []) if (x.description) out.set(x.id, x.description);
+  }
+  return out;
 }
 
 /** The employees the user may see (RLS), optionally in one department. */
@@ -159,6 +174,10 @@ export async function loadReport(
 
   if (q.report === "time") {
     const entries = await timeEntries(supabase, q);
+    const described = await descriptions(
+      supabase,
+      entries.flatMap((r) => (r.entryId ? [r.entryId] : [])),
+    );
     return timeReport(
       entries
         .sort(
@@ -177,6 +196,7 @@ export async function loadReport(
           workedMinutes: r.end ? minutesBetween(r.start, r.end) - unpaid(r.breaks) : null,
           status: status(r.status),
           source: r.source ? (t.sources[r.source] ?? r.source) : "",
+          description: r.entryId ? (described.get(r.entryId) ?? null) : null,
         })),
     );
   }

@@ -31,6 +31,7 @@ import type { TimeRow } from "@/lib/time/load";
 import type { SupplementOption } from "@/lib/time/supplements";
 import { Checkbox } from "@/components/ui/checkbox";
 import { da } from "@/lib/i18n/da";
+import type { DescriptionMode } from "@/lib/forms/time-tracking";
 import { PostingEditor } from "@/components/posting/posting-editor";
 import {
   availablePosting,
@@ -50,6 +51,8 @@ export type EntryDraft =
       employeeName?: string;
       /** A planned shift without registration: its times are the starting point. */
       plan?: { shiftId: string; start: string; end: string; breaks: DbBreak[] };
+      /** Times chosen elsewhere (fx dragged in the calendar), as instants. */
+      times?: { start: string; end: string };
     };
 
 /** Supplement types offered in the dialog; `chooseAll` for managers (the database checks it). */
@@ -60,9 +63,12 @@ export function EntryDialog({
   posting,
   supplements,
   deviation,
+  descriptionMode = "off",
   onClose,
 }: {
   draft: EntryDraft | null;
+  /** Whether the work is described (Opsætning → Tidsregistrering). */
+  descriptionMode?: DescriptionMode;
   /** Deviation reasons and the threshold for asking (none set up: free text only). */
   deviation?: DeviationContext;
   posting: PostingDimension[];
@@ -83,6 +89,7 @@ export function EntryDialog({
             posting={posting}
             supplements={supplements}
             deviation={deviation}
+            descriptionMode={descriptionMode}
             onDone={onClose}
           />
         ) : null}
@@ -96,9 +103,11 @@ function EntryForm({
   posting,
   supplements,
   deviation,
+  descriptionMode,
   onDone,
 }: {
   draft: EntryDraft;
+  descriptionMode: DescriptionMode;
   deviation?: DeviationContext;
   posting: PostingDimension[];
   supplements: EntrySupplements;
@@ -107,6 +116,7 @@ function EntryForm({
   const t = da.time;
   const row = draft.mode === "create" ? null : draft.row;
   const plan = draft.mode === "create" ? draft.plan : undefined;
+  const preset = draft.mode === "create" ? (draft.times ?? plan) : undefined;
   const [startReason, setStartReason] = useState(row?.startReasonId ?? "");
   const [endReason, setEndReason] = useState(row?.endReasonId ?? "");
   const [state, action] = useActionState(
@@ -116,10 +126,11 @@ function EntryForm({
   const [removing, startRemove] = useTransition();
   const [values, setValues] = useState(() => ({
     date: row ? row.date : draft.mode === "create" ? draft.date : "",
-    start_time: row ? localParts(row.start).time : plan ? localParts(plan.start).time : "08:00",
-    end_time: row?.end ? localParts(row.end).time : plan ? localParts(plan.end).time : "16:00",
+    start_time: row ? localParts(row.start).time : preset ? localParts(preset.start).time : "08:00",
+    end_time: row?.end ? localParts(row.end).time : preset ? localParts(preset.end).time : "16:00",
     deviation_reason: draft.mode === "correct" ? "" : (row?.deviationReason ?? ""),
     note: row?.note ?? "",
+    description: row?.description ?? "",
     kind: row?.workKind === "call_out" ? "call_out" : "work",
   }));
   const [breaks, setBreaks] = useState<EditableBreak[]>(() =>
@@ -272,6 +283,26 @@ function EntryForm({
             onChange={set("deviation_reason")}
           />
         </Field>
+        {descriptionMode !== "off" && draft.mode !== "correct" ? (
+          <Field
+            label={
+              descriptionMode === "required"
+                ? t.descriptionLabel
+                : `${t.descriptionLabel} (${da.common.optional})`
+            }
+            htmlFor="description"
+            error={state.errors?.description}
+          >
+            <Input
+              id="description"
+              name="description"
+              maxLength={500}
+              placeholder={t.descriptionRequired}
+              value={values.description}
+              onChange={set("description")}
+            />
+          </Field>
+        ) : null}
         {draft.mode === "correct" ? null : (
           <Field label={`${t.note} (${da.common.optional})`} htmlFor="note">
             <Textarea id="note" name="note" rows={2} value={values.note} onChange={set("note")} />

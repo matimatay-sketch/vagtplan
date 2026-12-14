@@ -6,7 +6,12 @@ import { requireContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/lib/forms/schemas";
 import { timeEntryFormSchema } from "@/lib/forms/time";
+import { descriptionProblem } from "@/lib/forms/time-tracking";
+import { loadTimeTracking } from "@/lib/time/tracking";
 import { allocationProblems } from "@/lib/domain/projects";
+import { changeEntry } from "@/lib/domain/time-calendar";
+import type { DbBreak } from "@/lib/domain/breaks";
+import type { PostingAllocation } from "@/lib/domain/posting";
 import { formPostingToDb } from "@/lib/domain/posting";
 import { needsReason } from "@/lib/domain/time-entries";
 import type { StampResult } from "@/lib/domain/stamp-queue";
@@ -29,10 +34,11 @@ const stampSchema = z
   .array(
     z.object({
       clientId: z.guid(),
-      action: z.enum(["in", "out"]),
+      action: z.enum(["in", "out", "switch"]),
       at: z.iso.datetime({ offset: true }),
       organizationId: z.guid(),
       posting: z.record(z.guid(), z.guid()).optional(),
+      description: z.string().trim().min(1).max(500).optional(),
       reasonId: z.guid().optional(),
       reasonAt: z.enum(["start", "end"]).optional(),
       position: z
@@ -68,13 +74,16 @@ export async function syncStampsAction(input: unknown): Promise<StampResult[]> {
             p_accuracy: e.position.accuracy,
           }
         : {}),
-      ...(e.posting && Object.keys(e.posting).length
-        ? {
-            p_posting_allocations: asJson([
-              { values: e.posting, start_at: null, end_at: null, minutes: null },
-            ]),
-          }
-        : {}),
+      // A switch always sends the new values ({} = back to the standard posting).
+      ...(e.action === "switch"
+        ? { p_posting_allocations: asJson([{ values: e.posting ?? {} }]) }
+        : e.posting && Object.keys(e.posting).length
+          ? {
+              p_posting_allocations: asJson([
+                { values: e.posting, start_at: null, end_at: null, minutes: null },
+              ]),
+            }
+          : {}),
     });
     // The deviation reason chosen when stamping (RLS: the employee's own registration).
     if (!error && entryId && e.reasonId)
@@ -84,6 +93,20 @@ export async function syncStampsAction(input: unknown): Promise<StampResult[]> {
           e.reasonAt === "end" ? { end_reason_id: e.reasonId } : { start_reason_id: e.reasonId },
         )
         .eq("id", entryId);
+    // The description of the work: set when stamping in, added to when switching.
+    if (!error && entryId && e.description && e.action !== "out") {
+      let description = e.description;
+      if (e.action === "switch") {
+        const { data: current } = await supabase
+          .from("time_entry")
+          .select("description")
+          .eq("id", entryId)
+          .maybeSingle();
+        if (current?.description && !current.description.includes(e.description))
+          description = `${current.description}; ${e.description}`.slice(0, 500);
+      }
+      await supabase.from("time_entry").update({ description }).eq("id", entryId);
+    }
     if (!error) out.push({ clientId: e.clientId, status: "ok" });
     // The server answered, so the stamp leaves the queue either way; only a
     // network failure (the action throws in the browser) keeps it queued.
@@ -223,8 +246,29 @@ export async function saveTimeEntryAction(
   )
     return { errors: { deviation_reason: da.time.reasonRequired }, values };
 
+  // The description, when the organization uses it (required for the employee's own time).
+  const tracking = await loadTimeTracking(supabase, ctx.organization.id);
+  const employeeOf = existing?.employee_id ?? f.employee_id ?? ctx.employee?.id;
+  const own = Boolean(ctx.employee && employeeOf === ctx.employee.id);
+  // Only when the form had the field: otherwise the description is left as it is.
+  const describes = tracking.description !== "off" && formData.has("description");
+  if (describes) {
+    const problem = descriptionProblem(own ? tracking.description : "optional", f.description);
+    if (problem)
+      return {
+        errors: {
+          description:
+            problem === "required"
+              ? da.timeTracking.descriptionRequired
+              : da.timeTracking.descriptionTooLong,
+        },
+        values,
+      };
+  }
+
   const row = {
     ...times,
+    ...(describes ? { description: f.description } : {}),
     breaks: asJson(breaks),
     posting_allocations: asJson(posting),
     supplement_type_ids: f.supplement_type_ids,
@@ -270,6 +314,91 @@ export async function saveTimeEntryAction(
   }
   revalidateTime();
   return { ok: true, message: da.common.saved };
+}
+
+const moveSchema = z.object({
+  id: z.guid(),
+  start: z.iso.datetime({ offset: true }),
+  end: z.iso.datetime({ offset: true }),
+});
+
+/**
+ * Moves or resizes a registration in the calendar (Tid → Kalender). Breaks and
+ * posting spans follow (`changeEntry`), and the same checks as the dialog apply.
+ * `needsDialog` when a deviation reason is now needed: the calendar then opens
+ * the registration with the new times so the reason can be chosen.
+ */
+export async function moveTimeEntryAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; message?: string; needsDialog?: boolean }> {
+  const ctx = await requireContext();
+  const parsed = moveSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: da.common.notAllowed };
+  const { id, start, end } = parsed.data;
+  const supabase = await createClient();
+  const tracking = await loadTimeTracking(supabase, ctx.organization.id);
+  if (!tracking.calendarEnabled) return { ok: false, message: da.common.notAllowed };
+  if (new Date(end).getTime() - new Date(start).getTime() < 60_000)
+    return { ok: false, message: da.common.notAllowed };
+  const { data: e } = await supabase
+    .from("time_entry")
+    .select(
+      "employee_id, shift_id, status, start_at, end_at, breaks, posting_allocations, start_reason_id, end_reason_id, deviation_reason",
+    )
+    .eq("id", id)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (!e || !e.end_at) return { ok: false, message: da.common.notAllowed };
+  if (e.status === "approved") return { ok: false, message: da.time.approvedLocked };
+
+  const next = changeEntry(
+    {
+      start: e.start_at,
+      end: e.end_at,
+      breaks: e.breaks as unknown as DbBreak[],
+      postings: e.posting_allocations as unknown as PostingAllocation[],
+    },
+    { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
+  );
+  const times = { start_at: next.start, end_at: next.end };
+  const problems = allocationProblems(
+    { start: next.start, end: next.end, breaks: next.breaks },
+    next.postings,
+  );
+  if (problems.length)
+    return { ok: false, message: problems.map((x) => da.projects.problems[x]).join(". ") };
+
+  const plan = await planFor(supabase, e.shift_id, next.start);
+  const reasons = await resolveReasons(supabase, ctx.organization.id, e.employee_id, times, plan, {
+    start_reason_id: e.start_reason_id,
+    end_reason_id: e.end_reason_id,
+  });
+  if ("errors" in reasons) return { ok: false, needsDialog: true };
+  if (
+    !reasons.startReason &&
+    !reasons.endReason &&
+    needsReason({ start: next.start, end: next.end }, plan) &&
+    (e.deviation_reason ?? "").length < 3
+  )
+    return { ok: false, needsDialog: true };
+
+  const { data, error } = await supabase
+    .from("time_entry")
+    .update({
+      ...times,
+      breaks: asJson(next.breaks),
+      posting_allocations: asJson(next.postings),
+      start_reason_id: reasons.startReason,
+      end_reason_id: reasons.endReason,
+      status: "pending" as const,
+    })
+    .eq("id", id)
+    .neq("status", "approved")
+    .select("id");
+  if (error) return { ok: false, message: dbErrorMessage(error) };
+  if (!data?.length) return { ok: false, message: da.common.notAllowed };
+  revalidateTime();
+  return { ok: true };
 }
 
 /** Removes a registration that is not approved (kept in the audit log). */

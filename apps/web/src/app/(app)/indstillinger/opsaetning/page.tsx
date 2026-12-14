@@ -35,6 +35,7 @@ import { LazyDetails } from "@/components/lazy-details";
 import { EmployeeOptionToggle, ReleaseMinDaysForm } from "@/components/settings/employee-options";
 import { EmployeeGroups } from "@/components/settings/employee-groups";
 import { LogoForm } from "@/components/settings/logo-form";
+import { TimeTrackingForm } from "@/components/time/time-tracking-form";
 import { loadLogos } from "@/lib/logo";
 import { loadAgreements } from "@/lib/engine";
 import type { DeviationReason } from "@/lib/domain/deviation";
@@ -85,7 +86,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds, time_switch_enabled, time_description, time_calendar_enabled",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -265,6 +266,21 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <LeaveRulesForm rules={settings.leave_rules} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {da.timeTracking.title}
+              <HelpTip>{da.timeTracking.help}</HelpTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TimeTrackingForm
+              switchEnabled={norm?.time_switch_enabled ?? false}
+              calendarEnabled={norm?.time_calendar_enabled ?? false}
+              description={(norm?.time_description ?? "off") as "off" | "optional" | "required"}
+            />
           </CardContent>
         </Card>
         <Card>

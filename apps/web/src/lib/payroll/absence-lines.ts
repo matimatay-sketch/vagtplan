@@ -42,9 +42,9 @@ export async function loadAbsenceExportRows(
       p_from: period.start,
       p_to: period.end,
     });
-    let labels: Record<string, string> = {};
+    let types: Record<string, { label: string; exportUnit?: "hours" | "days" }> = {};
     try {
-      labels = Object.fromEntries(leaveTypes(input, period.start).map((t) => [t.code, t.label]));
+      types = Object.fromEntries(leaveTypes(input, period.start).map((t) => [t.code, t]));
     } catch {
       // No agreement version in force: the code is used as text.
     }
@@ -53,7 +53,8 @@ export async function loadAbsenceExportRows(
         employee: { number: e.number, name: e.name },
         absences: own.map((a) => ({
           code: a.type_code,
-          label: labels[a.type_code] ?? a.type_code,
+          label: types[a.type_code]?.label ?? a.type_code,
+          unit: types[a.type_code]?.exportUnit,
           from: a.from_date,
           to: a.to_date,
         })),

@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCheck,
   CloudOff,
+  FileText,
   Info,
   MapPin,
   Plus,
@@ -22,6 +23,7 @@ import type { DeviationContext } from "@/lib/time/deviation-types";
 import type { PostingDimension } from "@/lib/domain/posting";
 import { cn } from "@/lib/utils";
 import { EntryDialog, type EntryDraft, type EntrySupplements } from "./entry-dialog";
+import type { DescriptionMode } from "@/lib/forms/time-tracking";
 
 const dayLabel = new Intl.DateTimeFormat("da-DK", {
   weekday: "long",
@@ -97,6 +99,15 @@ export function RowDetails({
           {da.deviationReasons.badge(name)}
         </span>
       ))}
+      {row.description ? (
+        <span
+          className="inline-flex items-center gap-1 font-medium text-foreground"
+          data-testid="row-description"
+        >
+          <FileText className="size-3" aria-hidden />
+          {row.description}
+        </span>
+      ) : null}
       {row.note ? (
         <span className="inline-flex items-center gap-1 text-foreground" data-testid="row-note">
           <StickyNote className="size-3" aria-hidden />
@@ -206,7 +217,10 @@ export function MyEntries({
   deviation,
   employeeId,
   dates,
+  descriptionMode = "off",
 }: {
+  /** Whether the work is described (Opsætning → Tidsregistrering). */
+  descriptionMode?: DescriptionMode;
   rows: TimeRow[];
   daily: Record<string, number>;
   posting: PostingDimension[];
@@ -323,6 +337,7 @@ export function MyEntries({
         posting={posting}
         supplements={supplements}
         deviation={deviation}
+        descriptionMode={descriptionMode}
         onClose={close}
       />
     </div>

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarDays } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
 import { StampCard } from "@/components/time/stamp-card";
@@ -10,7 +13,9 @@ import { loadTimeOverview } from "@/lib/time/load";
 import { loadSupplementOptions } from "@/lib/time/supplements";
 import { loadPostingDimensions } from "@/lib/posting/load";
 import { stampPostingFor } from "@/lib/time/stamp-context";
+import { currentPosting, postingText } from "@/lib/domain/posting";
 import { stampNeedsLocation } from "@/lib/time/location";
+import { loadTimeTracking } from "@/lib/time/tracking";
 import { reasonsForEmployee } from "@/lib/time/deviation-types";
 import { inScope, type Who } from "@/lib/domain/scope";
 import { loadDeviationContext, loadStampPlans } from "@/lib/time/deviation-context";
@@ -43,16 +48,29 @@ export default async function TimePage() {
   ]);
   const open = overview.rows.find((r) => r.kind === "entry" && r.status === "open");
   const stampPosting = await stampPostingFor(supabase, ctx.employee.id, posting);
-  const [deviation, stampPlans, needsLocation] = await Promise.all([
+  const [deviation, stampPlans, needsLocation, tracking] = await Promise.all([
     loadDeviationContext(supabase, ctx.organization.id, [ctx.employee.id]),
     loadStampPlans(supabase, ctx.employee.id),
     stampNeedsLocation(supabase, ctx.organization.id, ctx.employee.id),
+    loadTimeTracking(supabase, ctx.organization.id),
   ]);
   const dates = Array.from({ length: DAYS }, (_, i) => addDays(today, -i));
 
   return (
     <>
-      <PageHeader title={t.title} help={t.lead} />
+      <PageHeader
+        title={t.title}
+        help={t.lead}
+        actions={
+          tracking.calendarEnabled ? (
+            <Button asChild variant="outline">
+              <Link href="/tid/kalender" data-testid="open-calendar">
+                <CalendarDays /> {da.timeCalendar.open}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
       <div className="grid gap-6">
         {overview.exempt.has(ctx.employee.id) ? <Alert>{t.exempt}</Alert> : null}
         <StampCard
@@ -65,6 +83,12 @@ export default async function TimePage() {
           stampPlans={stampPlans}
           openPlan={open?.plan ? { start: open.plan.start, end: open.plan.end } : null}
           requireLocation={needsLocation}
+          openPosting={
+            open ? postingText(currentPosting(open.postingAllocations), posting) || null : null
+          }
+          openDescription={open?.description ?? null}
+          canSwitch={tracking.switchEnabled}
+          descriptionMode={tracking.description}
         />
         <MyEntries
           rows={overview.rows}
@@ -82,6 +106,7 @@ export default async function TimePage() {
           deviation={deviation}
           employeeId={ctx.employee.id}
           dates={dates}
+          descriptionMode={tracking.description}
         />
       </div>
     </>

@@ -78,11 +78,14 @@ export const GUIDES: Guide[] = [
         text: [
           "Under Tid ser du dine registreringer for de sidste 14 dage. En vagt uden registrering kan du markere som gennemført som planlagt med ét tryk.",
           "Afviger tiden fra vagten, skriver du en begrundelse eller vælger en årsag. Når din leder har godkendt tiden, kan du ikke længere ændre den. Kontakt din leder, hvis den skal rettes.",
+          "Har din arbejdsgiver slået det til, kan du skrive, hvad du arbejder på, når du stempler ind, og skifte projekt uden at stemple ud. Tiden bliver så fordelt på projekterne.",
+          "Har din arbejdsgiver slået kalenderen til, finder du den på siden Tid under Kalender. Træk i en tom del af dagen for at registrere tid, træk en blok for at flytte den, og træk i dens nederste eller øverste kant for at ændre længden. Stiplede blokke er planlagte vagter uden registrering.",
         ],
         steps: [
           "Gå til Tid.",
           "Tryk Gennemført som planlagt ved en vagt, eller Registrér tid for at skrive tiderne selv.",
           "Tryk på en registrering for at rette den, så længe den ikke er godkendt.",
+          "Skift projekt: tryk Skift projekt, mens du er stemplet ind, vælg projektet, og tryk Skift projekt igen.",
         ],
       },
       {
@@ -323,6 +326,7 @@ export const GUIDES: Guide[] = [
           "Under Opsætning sætter du virksomhedens regler: varsling, vagttillæg, afvigelsesårsager, normprocent, helligdage og egne regler, der gælder oven i overenskomsterne.",
           "Under Medarbejdernes muligheder slår du medarbejderønsker og stempling kun på arbejdspladsen til og fra. Arbejdspladserne (position og radius) opretter du under Arbejdspladser. Ønsker kan også slås til og fra for den enkelte afdeling under Afdelinger, og en medarbejder, der må stemple overalt, sættes på medarbejderen.",
           "Afvigelsesårsager bestemmer, hvad der sker med lønnen, når nogen kommer eller går før eller efter vagten: kun statistik, udbetaling, afspadsering eller fravær.",
+          "Under Tidsregistrering vælger du, om medarbejderne kan skifte projekt uden at stemple ud, om de skal beskrive arbejdet (bruges ikke, valgfri eller påkrævet), og om de kan registrere tid ved at trække blokke i en kalender. Alt er slået fra, indtil du slår det til.",
         ],
         image: "admin-opsaetning.jpg",
         imageAlt: "Opsætning med afvigelsesårsager",

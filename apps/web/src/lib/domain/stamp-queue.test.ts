@@ -77,4 +77,23 @@ describe("stamp queue", () => {
       pending: 0,
     });
   });
+
+  it("keeps a project switch in the queue without changing the stamped-in state", () => {
+    const queue = [
+      q({ clientId: "a", action: "in", at: "2026-11-13T07:00:00.000Z" }),
+      q({ clientId: "b", action: "switch", at: "2026-11-13T09:00:00.000Z", posting: { d: "v" } }),
+    ];
+    expect(parseQueue(JSON.stringify(queue))).toHaveLength(2);
+    expect(stampState({ openSince: null }, queue, "o1")).toEqual({
+      in: true,
+      since: "2026-11-13T07:00:00.000Z",
+      pending: 2,
+    });
+  });
+
+  it("keeps the description written when stamping", () => {
+    const stored = JSON.stringify([q({ description: "Opsætning hos kunden" })]);
+    expect(parseQueue(stored)[0]?.description).toBe("Opsætning hos kunden");
+    expect(parseQueue(JSON.stringify([q({ description: 7 as unknown as string })]))).toEqual([]);
+  });
 });

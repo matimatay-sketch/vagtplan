@@ -5,7 +5,8 @@
  */
 export type QueuedStamp = {
   clientId: string;
-  action: "in" | "out";
+  /** "switch": another posting (fx projekt) from now on, without stamping out. */
+  action: "in" | "out" | "switch";
   /** Device time when the button was pressed (ISO). */
   at: string;
   organizationId: string;
@@ -13,6 +14,8 @@ export type QueuedStamp = {
   employeeId?: string;
   /** Posting chosen when stamping in (dimension id → value id); omitted = as planned/standard. */
   posting?: Record<string, string>;
+  /** What the employee works on (stamping in or switching). */
+  description?: string;
   /** Deviation reason chosen when stamping (start: in or without a shift; end: out). */
   reasonId?: string;
   reasonAt?: "start" | "end";
@@ -30,11 +33,12 @@ function isQueued(x: unknown): x is QueuedStamp {
   const o = x as Record<string, unknown>;
   return (
     typeof o.clientId === "string" &&
-    (o.action === "in" || o.action === "out") &&
+    (o.action === "in" || o.action === "out" || o.action === "switch") &&
     typeof o.at === "string" &&
     typeof o.organizationId === "string" &&
     (o.employeeId === undefined || typeof o.employeeId === "string") &&
-    (o.posting === undefined || (typeof o.posting === "object" && o.posting !== null))
+    (o.posting === undefined || (typeof o.posting === "object" && o.posting !== null)) &&
+    (o.description === undefined || typeof o.description === "string")
   );
 }
 
@@ -87,6 +91,6 @@ export function stampState(
 ): { in: boolean; since: string | null; pending: number } {
   let since = server.openSince;
   const mine = forOwner(queue, organizationId, employeeId);
-  for (const x of mine) since = x.action === "in" ? x.at : null;
+  for (const x of mine) if (x.action !== "switch") since = x.action === "in" ? x.at : null;
   return { in: since !== null, since, pending: mine.length };
 }

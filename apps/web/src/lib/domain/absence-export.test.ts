@@ -63,4 +63,16 @@ describe("absenceExportRows", () => {
       }),
     ).toEqual([]);
   });
+
+  it("carries the agreement's export unit for the type", () => {
+    const rows = absenceExportRows({
+      ...base,
+      absences: [
+        { code: "sick", label: "Sygdom", from: "2027-01-04", to: "2027-01-04", unit: "days" },
+        { code: "child", label: "Barns sygedag", from: "2027-01-05", to: "2027-01-05" },
+      ],
+    });
+    expect(rows[0]!.absenceUnit).toBe("days");
+    expect(rows[1]!.absenceUnit).toBeUndefined();
+  });
 });

@@ -49,6 +49,8 @@ export type TimeRow = {
   source: "stamp" | "planned" | "manual" | null;
   deviationReason: string | null;
   note: string | null;
+  /** What the employee worked on. */
+  description: string | null;
   offline: boolean;
   approvedAt: string | null;
   approvedBy: string | null;
@@ -143,6 +145,7 @@ export async function loadTimeOverview(
         | "reasonNames"
         | "stampPlaces"
         | "autoClosed"
+        | "description"
       > => ({
         kind: r.row_kind === "missing" ? "missing" : "entry",
         entryId: r.entry_id,
@@ -267,6 +270,7 @@ export async function loadTimeOverview(
       start_workplace: { name: string } | null;
       end_workplace: { name: string } | null;
       auto_closed: boolean;
+      description: string | null;
     }
   >();
   // In chunks, so a long period does not make the request URL too long.
@@ -274,11 +278,11 @@ export async function loadTimeOverview(
     const { data } = await supabase
       .from("time_entry")
       .select(
-        "id, start_reason_id, end_reason_id, start_reason:deviation_reason!time_entry_start_reason_fk (name), end_reason:deviation_reason!time_entry_end_reason_fk (name), start_distance_m, end_distance_m, start_workplace:workplace!time_entry_start_workplace_id_fkey (name), end_workplace:workplace!time_entry_end_workplace_id_fkey (name), auto_closed",
+        "id, start_reason_id, end_reason_id, start_reason:deviation_reason!time_entry_start_reason_fk (name), end_reason:deviation_reason!time_entry_end_reason_fk (name), start_distance_m, end_distance_m, start_workplace:workplace!time_entry_start_workplace_id_fkey (name), end_workplace:workplace!time_entry_end_workplace_id_fkey (name), auto_closed, description",
       )
       .in("id", entryIds.slice(i, i + 150))
       .or(
-        "start_reason_id.not.is.null,end_reason_id.not.is.null,start_workplace_id.not.is.null,end_workplace_id.not.is.null,auto_closed.eq.true",
+        "start_reason_id.not.is.null,end_reason_id.not.is.null,start_workplace_id.not.is.null,end_workplace_id.not.is.null,auto_closed.eq.true,description.not.is.null",
       );
     for (const x of data ?? []) reasonsById.set(x.id, x);
   }
@@ -297,6 +301,7 @@ export async function loadTimeOverview(
         ]
       : [],
     autoClosed: r.entryId ? (reasonsById.get(r.entryId)?.auto_closed ?? false) : false,
+    description: r.entryId ? (reasonsById.get(r.entryId)?.description ?? null) : null,
     stampPlaces: (() => {
       const x = r.entryId ? reasonsById.get(r.entryId) : undefined;
       if (!x) return [];

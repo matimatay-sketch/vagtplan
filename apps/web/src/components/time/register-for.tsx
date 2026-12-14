@@ -1,4 +1,5 @@
 "use client";
+import type { DescriptionMode } from "@/lib/forms/time-tracking";
 import { useCallback, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,9 @@ export function RegisterForEmployee({
   posting,
   supplements,
   deviation,
+  descriptionMode = "off",
 }: {
+  descriptionMode?: DescriptionMode;
   employees: { id: string; name: string; departmentId: string }[];
   defaultDate: string;
   posting: PostingDimension[];
@@ -101,6 +104,7 @@ export function RegisterForEmployee({
         posting={posting}
         supplements={supplements}
         deviation={deviation}
+        descriptionMode={descriptionMode}
         onClose={close}
       />
     </>

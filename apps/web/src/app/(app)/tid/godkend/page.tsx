@@ -21,6 +21,7 @@ import { loadExpenseItems } from "@/lib/expenses/load";
 import { ExpenseApproval } from "@/components/expenses/expense-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadPostingDimensions } from "@/lib/posting/load";
+import { loadTimeTracking } from "@/lib/time/tracking";
 import { loadPayPreviews } from "@/lib/payroll/preview";
 import { loadPeriodAbsences } from "@/lib/absence/load";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -89,10 +90,11 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
   const isWeek = range.from === weekStartOf(range.from) && dates.length === 7;
   const filters = parseTimeFilters(sp);
 
-  const [overview, posting, supplementOptions] = await Promise.all([
+  const [overview, posting, supplementOptions, tracking] = await Promise.all([
     loadTimeOverview(supabase, ctx, { from: range.from, to: range.to, departmentId }),
     loadPostingDimensions(supabase),
     loadSupplementOptions(supabase, ctx.organization.id),
+    loadTimeTracking(supabase, ctx.organization.id),
   ]);
   const deviation = await loadDeviationContext(
     supabase,
@@ -258,6 +260,7 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
         actions={
           <>
             <RegisterForEmployee
+              descriptionMode={tracking.description}
               employees={registerEmployees}
               defaultDate={today < range.to ? today : range.to}
               posting={posting}
@@ -492,6 +495,7 @@ export default async function ApproveTimePage({ searchParams }: PageProps<"/tid/
         <EmptyState>{filtered ? f.noMatch : t.noEntries}</EmptyState>
       ) : (
         <ApprovalTable
+          descriptionMode={tracking.description}
           rows={rows}
           daily={overview.daily}
           exempt={[...overview.exempt]}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentPosting,
   formPostingToDb,
   missingRequired,
   postingText,
@@ -115,5 +116,29 @@ describe("form conversion and text", () => {
       "Omkostningssted 1100 · Projekt P-7",
     );
     expect(postingText({}, dims)).toBe("");
+  });
+});
+
+describe("currentPosting: what an open registration is posted on now", () => {
+  const span = (values: Record<string, string>) => ({
+    values,
+    start_at: "2026-12-14T08:00:00Z",
+    end_at: "2026-12-14T10:00:00Z",
+    minutes: null,
+  });
+  const rest = (values: Record<string, string>) => ({
+    values,
+    start_at: null,
+    end_at: null,
+    minutes: null,
+  });
+
+  it("is the row without times (the rest of the registration)", () => {
+    expect(currentPosting([span({ d: "p1" }), rest({ d: "p2" })])).toEqual({ d: "p2" });
+  });
+
+  it("is empty without rows or without a row for the rest", () => {
+    expect(currentPosting([])).toEqual({});
+    expect(currentPosting([span({ d: "p1" })])).toEqual({});
   });
 });
