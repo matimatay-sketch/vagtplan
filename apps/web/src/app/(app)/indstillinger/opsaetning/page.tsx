@@ -86,7 +86,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds, time_switch_enabled, time_description, time_calendar_enabled",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds, time_switch_enabled, time_description, time_calendar_enabled, time_reason_required",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -279,6 +279,7 @@ export default async function SettingsPage() {
             <TimeTrackingForm
               switchEnabled={norm?.time_switch_enabled ?? false}
               calendarEnabled={norm?.time_calendar_enabled ?? false}
+              reasonRequired={norm?.time_reason_required ?? false}
               description={(norm?.time_description ?? "off") as "off" | "optional" | "required"}
             />
           </CardContent>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { login, users } from "./helpers";
 
 /** Monday of the week `weeks` from now, by the Copenhagen date (as the app counts weeks). */
@@ -13,6 +13,18 @@ function mondayIn(weeks: number): string {
 const cell = (page: Page, row: string, date: string) =>
   page.locator(`tr[data-row="${row}"] td[data-cell$="|${date}"]`);
 const MADS = "Mads Medarbejder";
+
+/** Opsætning → Tidsregistrering: require a written reason for deviating time (as the admin). */
+async function setReasonRequired(browser: Browser, on: boolean) {
+  const page = await (await browser.newContext()).newPage();
+  await login(page, users.admin);
+  await page.goto("/indstillinger/opsaetning");
+  const form = page.getByTestId("time-tracking-settings");
+  await form.getByLabel(/Kræv en skrevet begrundelse/).setChecked(on);
+  await form.getByRole("button", { name: "Gem tidsregistrering" }).click();
+  await expect(form.getByText("Gemt", { exact: true })).toBeVisible();
+  await page.context().close();
+}
 
 test("stamping offline is queued and synchronised once, without duplicates", async ({
   page,
@@ -55,6 +67,7 @@ test("stamping offline is queued and synchronised once, without duplicates", asy
 
 test("completed as planned, deviation with reason, approval and correction as a new version", async ({
   page,
+  browser,
 }) => {
   const week = mondayIn(-1);
 
@@ -90,14 +103,26 @@ test("completed as planned, deviation with reason, approval and correction as a 
   // 8 hours minus the 30-minute unpaid default break.
   await expect(day.getByTestId("day-total")).toHaveText("Dagens arbejdstid: 7,5 t");
 
+  // A written reason is optional by default: the change saves without one.
   await entry.getByRole("button").click();
   const form = page.getByTestId("entry-form");
+  await expect(form.getByLabel("Begrundelse for afvigelse (valgfri)")).toBeVisible();
+  await form.getByLabel("Slut").fill("16:15");
+  await form.getByRole("button", { name: "Gem registrering" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(entry).toContainText("Afvigelse: +15 min");
+
+  // Once the organization requires it (Opsætning → Tidsregistrering), it must be written.
+  await setReasonRequired(browser, true);
+  await page.reload();
+  await entry.getByRole("button").click();
   await form.getByLabel("Slut").fill("16:30");
   await form.getByRole("button", { name: "Gem registrering" }).click();
   await expect(form.getByText("Skriv en begrundelse, når tiden afviger fra planen.")).toBeVisible();
   await form.getByLabel("Begrundelse for afvigelse").fill("Vareopfyldning efter lukketid");
   await form.getByRole("button", { name: "Gem registrering" }).click();
   await expect(form).toHaveCount(0);
+  await setReasonRequired(browser, false);
   await expect(entry).toContainText("Afvigelse: +30 min");
   await expect(day.getByTestId("day-total")).toHaveText("Dagens arbejdstid: 8 t");
   await page.context().clearCookies();

@@ -271,7 +271,9 @@ function EntryForm({
               ? t.correctionReason
               : reasons
                 ? `${da.deviationReasons.elaborate} (${da.common.optional})`
-                : t.reason
+                : deviation?.textRequired
+                  ? t.reason
+                  : `${t.reason} (${da.common.optional})`
           }
           htmlFor="deviation_reason"
           error={state.errors?.deviation_reason}

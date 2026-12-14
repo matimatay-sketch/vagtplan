@@ -861,6 +861,9 @@ export const da = {
     calendar: "Kalender til tidsregistrering",
     calendarHint:
       "Medarbejderen kan registrere og flytte sin tid ved at trække blokke i en ugekalender.",
+    reasonRequired: "Kræv en skrevet begrundelse for afvigelser",
+    reasonRequiredHint:
+      "Når tiden afviger fra planen, og der ikke er en afvigelsesårsag at vælge, skal man skrive en begrundelse. Ellers er feltet valgfrit.",
     description: "Beskrivelse af arbejdet",
     descriptionModes: {
       off: "Bruges ikke",

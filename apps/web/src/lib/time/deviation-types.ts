@@ -14,6 +14,8 @@ export type DeviationContext = {
   reasons: ReasonOption[];
   thresholdMinutes: number;
   who: Record<string, Who>;
+  /** A written reason is required for deviating time without a cause to choose (Opsætning). */
+  textRequired: boolean;
 };
 
 /** The reasons that apply to an employee (all, when the employee is not known). */
