@@ -7,11 +7,13 @@ describe("timeTrackingSchema", () => {
       timeTrackingSchema.parse({
         time_switch_enabled: "on",
         time_calendar_enabled: "on",
+        time_reason_required: "on",
         time_description: "required",
       }),
     ).toEqual({
       time_switch_enabled: true,
       time_calendar_enabled: true,
+      time_reason_required: true,
       time_description: "required",
     });
   });
@@ -19,6 +21,7 @@ describe("timeTrackingSchema", () => {
     expect(timeTrackingSchema.parse({})).toEqual({
       time_switch_enabled: false,
       time_calendar_enabled: false,
+      time_reason_required: false,
       time_description: "off",
     });
   });

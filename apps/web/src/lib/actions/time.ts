@@ -157,7 +157,8 @@ async function resolveReasons(
   plan: { start: string; end: string } | null,
   f: { start_reason_id?: string | null; end_reason_id?: string | null },
 ): Promise<
-  { startReason: string | null; endReason: string | null } | { errors: Record<string, string> }
+  | { startReason: string | null; endReason: string | null; textRequired: boolean }
+  | { errors: Record<string, string> }
 > {
   const deviation = await loadDeviationContext(supabase, orgId, employeeId ? [employeeId] : []);
   const options = reasonsForEmployee(deviation, employeeId);
@@ -177,7 +178,9 @@ async function resolveReasons(
   if (startOptions.length && !startReason)
     errors.start_reason_id = da.deviationReasons.reasonRequired;
   if (endOptions.length && !endReason) errors.end_reason_id = da.deviationReasons.reasonRequired;
-  return Object.keys(errors).length ? { errors } : { startReason, endReason };
+  return Object.keys(errors).length
+    ? { errors }
+    : { startReason, endReason, textRequired: deviation.textRequired };
 }
 
 /**
@@ -238,7 +241,9 @@ export async function saveTimeEntryAction(
   );
   if ("errors" in reasons) return { errors: reasons.errors, values };
   const { startReason, endReason } = reasons;
+  // A written reason only when the organization requires it (Opsætning → Tidsregistrering).
   if (
+    reasons.textRequired &&
     !startReason &&
     !endReason &&
     needsReason({ start: times.start_at, end: times.end_at }, plan) &&
@@ -375,6 +380,7 @@ export async function moveTimeEntryAction(
   });
   if ("errors" in reasons) return { ok: false, needsDialog: true };
   if (
+    reasons.textRequired &&
     !reasons.startReason &&
     !reasons.endReason &&
     needsReason({ start: next.start, end: next.end }, plan) &&

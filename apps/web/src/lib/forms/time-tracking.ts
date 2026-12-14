@@ -12,6 +12,7 @@ export type DescriptionMode = (typeof DESCRIPTION_MODES)[number];
 export const timeTrackingSchema = z.object({
   time_switch_enabled: box,
   time_calendar_enabled: box,
+  time_reason_required: box,
   time_description: z
     .enum(DESCRIPTION_MODES)
     .nullish()

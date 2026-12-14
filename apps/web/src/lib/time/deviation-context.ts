@@ -27,7 +27,7 @@ export async function loadDeviationContext(
       .order("name"),
     supabase
       .from("organization_settings")
-      .select("deviation_threshold_minutes")
+      .select("deviation_threshold_minutes, time_reason_required")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     loadWho(supabase, employeeIds, todayIn("Europe/Copenhagen")),
@@ -36,6 +36,7 @@ export async function loadDeviationContext(
     reasons: (reasons ?? []) as unknown as ReasonOption[],
     thresholdMinutes: settings?.deviation_threshold_minutes ?? 5,
     who,
+    textRequired: settings?.time_reason_required ?? false,
   };
 }
 
