@@ -147,3 +147,8 @@ export function formPostingToDb(
     minutes: r.mode === "minutes" ? r.minutes : null,
   }));
 }
+
+/** The values an open registration is posted on now: the row without times (the rest). */
+export function currentPosting(rows: readonly PostingAllocation[]): PostingValues {
+  return rows.find((r) => !(r.start_at && r.end_at) && r.minutes === null)?.values ?? {};
+}

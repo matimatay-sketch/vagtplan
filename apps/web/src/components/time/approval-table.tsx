@@ -1,4 +1,5 @@
 "use client";
+import type { DescriptionMode } from "@/lib/forms/time-tracking";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CheckCheck, History, Pencil, Plus, Undo2 } from "lucide-react";
@@ -32,7 +33,9 @@ export function ApprovalTable({
   supplements,
   deviation,
   dates,
+  descriptionMode = "off",
 }: {
+  descriptionMode?: DescriptionMode;
   rows: TimeRow[];
   daily: Record<string, Record<string, number>>;
   exempt: string[];
@@ -377,6 +380,7 @@ export function ApprovalTable({
         posting={posting}
         supplements={supplements}
         deviation={deviation}
+        descriptionMode={descriptionMode}
         onClose={close}
       />
     </div>

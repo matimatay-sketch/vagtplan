@@ -7,6 +7,7 @@ import {
   parseReportQuery,
   toCsv,
   type ReportTable,
+  timeReport,
 } from "./reports";
 
 describe("parseReportQuery", () => {
@@ -118,5 +119,28 @@ describe("normReport", () => {
       registered: "35,50",
       difference: "-1,50",
     });
+  });
+});
+
+describe("timeReport", () => {
+  const row = {
+    date: "2026-12-14",
+    number: "7",
+    name: "Mads",
+    department: "Butik",
+    start: "08:00",
+    end: "16:00",
+    breakMinutes: 30,
+    workedMinutes: 450,
+    status: "Godkendt",
+    source: "Stemplet",
+  };
+  it("has the description of the work as the last column", () => {
+    const t = timeReport([{ ...row, description: "Opsætning hos kunden" }]);
+    expect(t.columns.at(-1)?.label).toBe("Beskrivelse");
+    expect(t.rows[0]?.description).toBe("Opsætning hos kunden");
+  });
+  it("leaves the description empty without one", () => {
+    expect(timeReport([{ ...row, description: null }]).rows[0]?.description).toBe("");
   });
 });

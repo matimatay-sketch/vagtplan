@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CloudOff, LogIn, LogOut, MapPin } from "lucide-react";
+import { ArrowLeftRight, CloudOff, LogIn, LogOut, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
 import type { PostingDimension } from "@/lib/domain/posting";
 import { syncStampsAction } from "@/lib/actions/time";
 import {
@@ -18,6 +19,7 @@ import {
 import { localParts } from "@/lib/domain/schedule-time";
 import { stampQuestion, type DeviationReason } from "@/lib/domain/deviation";
 import { currentPosition } from "@/lib/geolocation";
+import type { DescriptionMode } from "@/lib/forms/time-tracking";
 import { formatMinutes } from "@vagtplan/rules-engine";
 import { da } from "@/lib/i18n/da";
 import { cn } from "@/lib/utils";
@@ -87,6 +89,10 @@ export function StampCard({
   stampPlans = [],
   openPlan = null,
   requireLocation = false,
+  openPosting = null,
+  openDescription = null,
+  canSwitch = false,
+  descriptionMode = "off",
 }: {
   organizationId: string;
   /** The signed-in employee: queued stamps of anyone else on the device are not sent. */
@@ -105,9 +111,24 @@ export function StampCard({
   openPlan?: { start: string; end: string } | null;
   /** The organization only accepts stamps at a workplace: the position goes with the stamp. */
   requireLocation?: boolean;
+  /** What the open registration is posted on now (fx "Projekt P-7"), for "Skift projekt". */
+  openPosting?: string | null;
+  /** The open registration's description. */
+  openDescription?: string | null;
+  /** The organization lets employees switch project without stamping out. */
+  canSwitch?: boolean;
+  /** Whether the work is described when stamping in (Opsætning → Tidsregistrering). */
+  descriptionMode?: DescriptionMode;
 }) {
   const t = da.time;
   const [choice, setChoice] = useState<Record<string, string>>({});
+  const [description, setDescription] = useState("");
+  // "Skift projekt": the new posting and an optional description of the new task.
+  const [switching, setSwitching] = useState(false);
+  const [switchChoice, setSwitchChoice] = useState<Record<string, string>>({});
+  const [switchDescription, setSwitchDescription] = useState("");
+  const describe = descriptionMode !== "off";
+  const needsDescription = descriptionMode === "required";
   const router = useRouter();
   const queue = useSyncExternalStore(subscribe, readQueue, () => EMPTY);
   // The last stamp the server confirmed, until the page has reloaded the server state
@@ -134,8 +155,10 @@ export function StampCard({
         try {
           const results = await syncStampsAction(pending);
           const okIds = new Set(results.filter((r) => r.status === "ok").map((r) => r.clientId));
-          const last = [...pending].reverse().find((x) => okIds.has(x.clientId));
-          if (last) setAck({ action: last.action, at: last.at });
+          const last = [...pending]
+            .reverse()
+            .find((x) => okIds.has(x.clientId) && x.action !== "switch");
+          if (last && last.action !== "switch") setAck({ action: last.action, at: last.at });
           const { remaining, rejected } = applyResults(readQueue(), results);
           writeQueue(remaining);
           if (rejected.length)
@@ -176,7 +199,11 @@ export function StampCard({
     >;
   } | null>(null);
   const [reasonId, setReasonId] = useState("");
-  type Pending = { action: "in" | "out"; at: string; reason?: { id: string; at: "start" | "end" } };
+  type Pending = {
+    action: "in" | "out" | "switch";
+    at: string;
+    reason?: { id: string; at: "start" | "end" };
+  };
   // The first time the position is needed, the employee is told why (once per device).
   const [explaining, setExplaining] = useState<Pending | null>(null);
   const [locating, setLocating] = useState(false);
@@ -184,7 +211,8 @@ export function StampCard({
     setAsking(null);
     setReasonId("");
     let position: QueuedStamp["position"];
-    if (requireLocation) {
+    // Switching project is not a stamp: no position is needed.
+    if (requireLocation && action !== "switch") {
       setLocating(true);
       setMessage({ text: t.locating, tone: "info" });
       const r = await currentPosition();
@@ -206,11 +234,22 @@ export function StampCard({
         organizationId,
         employeeId,
         ...(action === "in" && Object.keys(choice).length ? { posting: choice } : {}),
+        ...(action === "switch" ? { posting: switchChoice } : {}),
+        ...(action === "in" && description.trim() ? { description: description.trim() } : {}),
+        ...(action === "switch" && switchDescription.trim()
+          ? { description: switchDescription.trim() }
+          : {}),
         ...(reason ? { reasonId: reason.id, reasonAt: reason.at } : {}),
         ...(position ? { position } : {}),
       }),
     );
     setMessage(null);
+    if (action === "in") setDescription("");
+    if (action === "switch") {
+      setSwitching(false);
+      setSwitchChoice({});
+      setSwitchDescription("");
+    }
     void flush();
   };
   const save = (action: "in" | "out", at: string, reason?: { id: string; at: "start" | "end" }) => {
@@ -268,54 +307,100 @@ export function StampCard({
             </p>
           ) : null}
         </div>
-        {!state.in && posting.length ? (
+        {!state.in && (posting.length || describe) ? (
           <div className="flex flex-wrap gap-2" data-testid="stamp-posting">
-            {posting.map((d) => (
-              <NativeSelect
-                key={d.id}
-                aria-label={`${da.posting.stampChoice}: ${d.name}`}
-                className="w-48"
-                value={choice[d.id] ?? ""}
-                onChange={(e) => {
-                  const next = { ...choice };
-                  if (e.target.value) next[d.id] = e.target.value;
-                  else delete next[d.id];
-                  setChoice(next);
-                }}
-              >
-                <option value="">
-                  {d.name}: {da.posting.asPlanned}
-                </option>
-                {d.values.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.code} · {v.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            ))}
+            <PostingSelects posting={posting} value={choice} onChange={setChoice} />
+            {describe ? (
+              <Input
+                aria-label={t.descriptionLabel}
+                placeholder={
+                  descriptionMode === "required" ? t.descriptionRequired : t.descriptionPlaceholder
+                }
+                className="w-full sm:w-64"
+                maxLength={500}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                data-testid="stamp-description"
+              />
+            ) : null}
           </div>
         ) : null}
         {asking || explaining ? null : state.in ? (
-          <Button
-            size="lg"
-            className="w-full sm:w-auto pointer-coarse:h-14 pointer-coarse:text-base"
-            variant="outline"
-            disabled={disabled || locating}
-            onClick={() => stamp("out")}
-          >
-            <LogOut /> {t.stampOut}
-          </Button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {canSwitch && posting.length && !switching ? (
+              <Button
+                size="lg"
+                variant="outline"
+                className="flex-1 sm:flex-none pointer-coarse:h-14 pointer-coarse:text-base"
+                disabled={disabled}
+                onClick={() => setSwitching(true)}
+              >
+                <ArrowLeftRight /> {t.switchProject}
+              </Button>
+            ) : null}
+            <Button
+              size="lg"
+              className="flex-1 sm:flex-none pointer-coarse:h-14 pointer-coarse:text-base"
+              variant="outline"
+              disabled={disabled || locating}
+              onClick={() => stamp("out")}
+            >
+              <LogOut /> {t.stampOut}
+            </Button>
+          </div>
         ) : (
           <Button
             size="lg"
             className="w-full sm:w-auto pointer-coarse:h-14 pointer-coarse:text-base"
-            disabled={disabled || locating}
+            disabled={disabled || locating || (needsDescription && !description.trim())}
             onClick={() => stamp("in")}
           >
             <LogIn /> {t.stampIn}
           </Button>
         )}
       </div>
+      {state.in && (openPosting || openDescription) && !switching ? (
+        <p className="mt-2 text-sm text-muted-foreground" data-testid="stamp-current">
+          {[openPosting, openDescription].filter(Boolean).join(" · ")}
+        </p>
+      ) : null}
+      {switching && state.in ? (
+        <fieldset
+          className="mt-4 grid gap-3 rounded-xl border bg-card p-4"
+          data-testid="stamp-switch"
+        >
+          <legend className="float-left w-full font-medium">{t.switchTitle}</legend>
+          <div className="flex flex-wrap gap-2">
+            <PostingSelects posting={posting} value={switchChoice} onChange={setSwitchChoice} />
+            {describe ? (
+              <Input
+                aria-label={t.descriptionLabel}
+                placeholder={
+                  descriptionMode === "required" ? t.descriptionRequired : t.descriptionPlaceholder
+                }
+                className="w-full sm:w-64"
+                maxLength={500}
+                value={switchDescription}
+                onChange={(e) => setSwitchDescription(e.target.value)}
+              />
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={
+                Object.keys(switchChoice).length === 0 ||
+                (needsDescription && !switchDescription.trim())
+              }
+              onClick={() => void enqueueStamp({ action: "switch", at: new Date().toISOString() })}
+            >
+              <ArrowLeftRight /> {t.switchConfirm}
+            </Button>
+            <Button variant="ghost" onClick={() => setSwitching(false)}>
+              {r.cancel}
+            </Button>
+          </div>
+        </fieldset>
+      ) : null}
       {asking ? (
         <fieldset
           className="mt-4 grid gap-3 rounded-xl border bg-card p-4"
@@ -401,4 +486,39 @@ export function StampCard({
       ) : null}
     </div>
   );
+}
+
+/** One select per posting dimension (fx Projekt), "as planned" when empty. */
+function PostingSelects({
+  posting,
+  value,
+  onChange,
+}: {
+  posting: PostingDimension[];
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}) {
+  return posting.map((d) => (
+    <NativeSelect
+      key={d.id}
+      aria-label={`${da.posting.stampChoice}: ${d.name}`}
+      className="w-48"
+      value={value[d.id] ?? ""}
+      onChange={(e) => {
+        const next = { ...value };
+        if (e.target.value) next[d.id] = e.target.value;
+        else delete next[d.id];
+        onChange(next);
+      }}
+    >
+      <option value="">
+        {d.name}: {da.posting.asPlanned}
+      </option>
+      {d.values.map((v) => (
+        <option key={v.id} value={v.id}>
+          {v.code} · {v.name}
+        </option>
+      ))}
+    </NativeSelect>
+  ));
 }

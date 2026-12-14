@@ -37,6 +37,7 @@ export const timeEntryFormSchema = z
     start_reason_id: optionalGuid,
     end_reason_id: optionalGuid,
     note: optionalText,
+    description: optionalText,
     kind: z.enum(["work", "call_out"]).default("work"),
   })
   .transform((val, ctx) => {

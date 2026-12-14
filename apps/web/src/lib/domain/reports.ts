@@ -137,6 +137,8 @@ export function timeReport(
     workedMinutes: number | null;
     status: string;
     source: string;
+    /** What the employee worked on. */
+    description?: string | null;
   }[],
 ): ReportTable {
   return {
@@ -151,6 +153,7 @@ export function timeReport(
       { key: "worked", label: col.worked, numeric: true },
       { key: "status", label: col.status },
       { key: "source", label: col.source },
+      { key: "description", label: col.description },
     ],
     rows: rows.map((r) => ({
       date: dateText(r.date),
@@ -163,6 +166,7 @@ export function timeReport(
       worked: r.workedMinutes === null ? "" : hoursText(r.workedMinutes),
       status: r.status,
       source: r.source,
+      description: r.description ?? "",
     })),
   };
 }

@@ -848,6 +848,43 @@ export const da = {
     saved: "Logoet er gemt.",
     removed: "Logoet er fjernet.",
   },
+  timeTracking: {
+    title: "Tidsregistrering",
+    help: "Vælg, hvad medarbejderne kan, når de registrerer tid: skifte projekt uden at stemple ud, skrive hvad de arbejder på, og registrere tid i en kalender ved at trække blokke.",
+    switch: "Skift projekt uden at stemple ud",
+    switchHint:
+      "Medarbejderen kan skifte projekt uden at stemple ud. Tiden fordeles på projekterne.",
+    calendar: "Kalender til tidsregistrering",
+    calendarHint:
+      "Medarbejderen kan registrere og flytte sin tid ved at trække blokke i en ugekalender.",
+    description: "Beskrivelse af arbejdet",
+    descriptionModes: {
+      off: "Bruges ikke",
+      optional: "Valgfri",
+      required: "Påkrævet",
+    },
+    save: "Gem tidsregistrering",
+    descriptionRequired: "Skriv, hvad du har arbejdet på.",
+    descriptionTooLong: "Beskrivelsen må højst være 500 tegn.",
+  },
+  timeCalendar: {
+    title: "Kalender",
+    open: "Kalender",
+    help: "Træk i en tom del af dagen for at registrere tid. Træk en blok for at flytte den, og træk i dens kant for at ændre længden. Klik på en blok for at rette den. Godkendt tid og tid, du er stemplet ind på, kan ikke flyttes. Stiplede blokke er planlagte vagter uden registrering: klik for at registrere dem.",
+    previous: "Forrige uge",
+    next: "Næste uge",
+    today: "I dag",
+    week: (n: number) => `Uge ${n}`,
+    newEntry: "Registrér tid",
+    total: "I alt",
+    grid: "Kalender over registreret tid",
+    planned: "Planlagt vagt",
+    locked: "Kan ikke flyttes",
+    resizeStart: "Træk for at ændre starttidspunktet",
+    resizeEnd: "Træk for at ændre sluttidspunktet",
+    moving: "Gemmer …",
+    off: "Kalenderen er ikke slået til. Den slås til på Opsætning under Tidsregistrering.",
+  },
   sms: {
     login: (org: string, link: string) =>
       `Log ind i Turnus hos ${org} med dette link. Det virker én gang og i kort tid: ${link}`,
@@ -1586,6 +1623,12 @@ export const da = {
     lead: "Stempl ind og ud, eller bekræft at en vagt blev gennemført som planlagt. Ret afvigelser, indtil tiden er godkendt.",
     stampIn: "Stempl ind",
     stampOut: "Stempl ud",
+    descriptionLabel: "Beskrivelse",
+    descriptionPlaceholder: "Hvad arbejder du på? (valgfri)",
+    descriptionRequired: "Hvad arbejder du på?",
+    switchProject: "Skift projekt",
+    switchTitle: "Skift til et andet projekt fra nu af",
+    switchConfirm: "Skift projekt",
     stampedInSince: (time: string) => `Stemplet ind kl. ${time}`,
     notStampedIn: "Du er ikke stemplet ind",
     queued: (n: number) =>
@@ -1614,6 +1657,7 @@ export const da = {
       no_workplace:
         "Du er ikke tilknyttet en arbejdsplads, så du kan ikke stemple. Kontakt din leder.",
       time_locked: "Tidspunktet ligger før låsedatoen, så stemplingen er ikke registreret.",
+      switch_off: "Skift af projekt er slået fra. Stempl ud og ind igen for at skifte.",
       unknown: "Stemplingen kunne ikke registreres.",
     } as Record<string, string>,
     missingTitle: "Mangler registrering",
@@ -2808,6 +2852,7 @@ export const da = {
     shiftKinds: { work: "Arbejde", on_call: "Rådighed" } as Record<string, string>,
     openShift: "Ledig vagt",
     columns: {
+      description: "Beskrivelse",
       number: "Medarbejdernr.",
       name: "Navn",
       email: "E-mail",
