@@ -14,6 +14,9 @@ import {
 } from "@/lib/forms/expenses";
 import { da } from "@/lib/i18n/da";
 import type { Json } from "@/lib/supabase/database.types";
+import { kmInput, routeStops } from "@/lib/domain/route-distance";
+import { routeMeters } from "@/lib/routing/distance";
+import { routingEnabled } from "@/lib/routing/settings";
 import { dbErrorMessage, formValues, type ActionState } from "./state";
 
 const t = da.expenses;
@@ -264,4 +267,31 @@ export async function reopenExpenseItemsAction(input: {
     };
   revalidateExpenses();
   return { ok: true, message: t.reopenedCount(data ?? 0) };
+}
+
+/** "Beregn km": the driving distance of the trip's addresses, as the km field's text. */
+export async function calculateRouteKmAction(input: {
+  from: string;
+  to: string;
+  stops: string[];
+}): Promise<{ km: string; message: string } | { error: string }> {
+  const ctx = await requireContext();
+  if (!ctx.employee) return { error: da.common.notAllowed };
+  const parsed = z
+    .object({
+      from: z.string().max(200),
+      to: z.string().max(200),
+      stops: z.array(z.string().max(200)).max(40),
+    })
+    .safeParse(input);
+  const addresses = parsed.success
+    ? routeStops(parsed.data.from, parsed.data.to, parsed.data.stops)
+    : null;
+  if (!addresses) return { error: t.routeNeedsAddresses };
+  if (!(await routingEnabled(ctx.organization.id))) return { error: t.routeUnavailable };
+  const result = await routeMeters(addresses);
+  if (!result.ok)
+    return { error: result.reason === "not_found" ? t.routeNotFound : t.routeUnavailable };
+  const km = kmInput(result.meters);
+  return { km, message: t.kmCalculated(km) };
 }

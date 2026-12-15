@@ -108,6 +108,18 @@ Turnus sender SMS om ændrede vagter, nye beskeder (aldrig selve teksten) og log
 
 Uden udbyder venter SMS i køen (`sms_outbox`), indtil den er sat op. Indgå en databehandleraftale med udbyderen, før rigtige telefonnumre sendes. En anden udbyder er en ny adapter i `apps/web/src/lib/sms/send.ts`.
 
+## Km ud fra adresser
+
+"Beregn km" på Kørsel bruger Google Maps Routes API. Knappen vises kun, når virksomheden har slået "Beregn km ud fra adresser" til på Opsætning, og serveren har en nøgle:
+
+| Variabel              | Værdi                                                           |
+| --------------------- | --------------------------------------------------------------- |
+| `ROUTING_PROVIDER`    | `google`                                                        |
+| `GOOGLE_MAPS_API_KEY` | API-nøgle fra Google Cloud med Routes API slået til             |
+| `ROUTING_BASE_URL`    | Valgfri. Standard er `https://routes.googleapis.com` (til test) |
+
+Adresserne på turen sendes til Google. Begræns nøglen til Routes API, og indgå en databehandleraftale, før funktionen slås til for kunder (`docs/jura-todo.md` nr. 44).
+
 ## Drift
 
 - **Nye databaseændringer**: merges til `main`, hvorefter `Deploy database` kører af sig selv.

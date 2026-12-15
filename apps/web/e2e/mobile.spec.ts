@@ -74,3 +74,16 @@ test("no page is wider than the phone, so the bottom menu stays in view", async 
     }
   }
 });
+
+test("Min dag: the week strip, shortcuts and the + button", async ({ page }) => {
+  await login(page, users.employee);
+  const strip = page.getByTestId("week-strip");
+  await expect(strip.getByRole("button")).toHaveCount(7);
+  const quick = page.getByTestId("quick-tiles");
+  await expect(quick.getByRole("link", { name: "Kørsel" })).toBeVisible();
+  await expect(quick.getByRole("link", { name: "Fravær" })).toBeVisible();
+  await page.getByTestId("quick-add").click();
+  await page.getByTestId("quick-add-sheet").getByRole("link", { name: /^Tid/ }).click();
+  await expect(page).toHaveURL(/\/tid\?ny=1/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

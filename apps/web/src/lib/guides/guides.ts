@@ -50,8 +50,9 @@ export const GUIDES: Guide[] = [
         id: "oversigt",
         title: "Oversigten",
         text: [
-          "Oversigten er det første, du ser. Her kan du stemple ind og ud og se dine næste vagter, opslagstavlen og kollegernes fødselsdage.",
-          "På telefonen ligger menuen i bunden: Oversigt, Min vagtplan, Tid, Beskeder og Mere.",
+          "Oversigten er det første, du ser. Øverst er ugens dage med en prik for hver vagt. Tryk på en dag for at se dens vagter. Her kan du også stemple ind og ud og se opslagstavlen og kollegernes fødselsdage.",
+          "På telefonen ligger menuen i bunden. Plusknappen i midten bruger du til at registrere tid, kørsel, udlæg og fravær, og genvejene under stemplingen fører til Kørsel, Fravær, Ønsker og Opslag.",
+          "Klokken øverst viser nye vagtplaner, svar på fravær og ulæste beskeder.",
         ],
         image: "medarbejder-oversigt.jpg",
         imageAlt: "Oversigten på en telefon med knappen Stempl ind",
@@ -137,6 +138,7 @@ export const GUIDES: Guide[] = [
         steps: [
           "Gå til Kørsel og udlæg (under Mere på telefonen).",
           "Udfyld turen eller udlægget, og vedhæft et billede af kvitteringen.",
+          "Har din arbejdsplads slået det til, kan du trykke Beregn km, når fra, til og eventuelle stop er udfyldt. Så finder Turnus ruten i bil.",
         ],
       },
       {

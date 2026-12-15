@@ -91,3 +91,10 @@ export async function endCalendarFeedAction(): Promise<ActionState> {
   refresh();
   return { ok: true, message: da.calendarFeed.ended };
 }
+
+/** The bell was opened: the user's notifications are read. */
+export async function markNotificationsReadAction(): Promise<void> {
+  const ctx = await requireContext();
+  const supabase = await createClient();
+  await supabase.rpc("mark_notifications_read", { p_org: ctx.organization.id });
+}

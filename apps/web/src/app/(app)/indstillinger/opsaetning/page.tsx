@@ -36,6 +36,7 @@ import { EmployeeOptionToggle, ReleaseMinDaysForm } from "@/components/settings/
 import { EmployeeGroups } from "@/components/settings/employee-groups";
 import { LogoForm } from "@/components/settings/logo-form";
 import { TimeTrackingForm } from "@/components/time/time-tracking-form";
+import { routingConfigured } from "@/lib/routing/distance";
 import { loadLogos } from "@/lib/logo";
 import { loadAgreements } from "@/lib/engine";
 import type { DeviationReason } from "@/lib/domain/deviation";
@@ -86,7 +87,7 @@ export default async function SettingsPage() {
     supabase
       .from("organization_settings")
       .select(
-        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds, time_switch_enabled, time_description, time_calendar_enabled, time_reason_required",
+        "norm_percent_work, norm_percent_on_call, norm_in_pay_work, norm_in_pay_on_call, default_agreement_id, deviation_threshold_minutes, availability_enabled, geofence_enabled, auto_stamp_out_hours, release_min_days, time_locked_before, password_min_length, password_require_mixed, sms_enabled, sms_sender, sms_kinds, time_switch_enabled, time_description, time_calendar_enabled, time_reason_required, quick_actions_enabled, notification_bell_enabled, mileage_routing_enabled",
       )
       .eq("organization_id", ctx.organization.id)
       .maybeSingle(),
@@ -541,6 +542,24 @@ export default async function SettingsPage() {
               >
                 {da.employeeOptions.workplaces(workplaceCount ?? 0)}
               </Link>
+            </EmployeeOptionToggle>
+            <EmployeeOptionToggle
+              option="quick_actions_enabled"
+              enabled={norm?.quick_actions_enabled ?? true}
+            />
+            <EmployeeOptionToggle
+              option="notification_bell_enabled"
+              enabled={norm?.notification_bell_enabled ?? true}
+            />
+            <EmployeeOptionToggle
+              option="mileage_routing_enabled"
+              enabled={norm?.mileage_routing_enabled ?? false}
+            >
+              {routingConfigured() ? null : (
+                <span className="text-muted-foreground" data-testid="routing-missing">
+                  {da.employeeOptions.routingMissing}
+                </span>
+              )}
             </EmployeeOptionToggle>
             <ReleaseMinDaysForm days={norm?.release_min_days ?? 0} />
             <p className="text-muted-foreground">{da.employeeOptions.notice}</p>

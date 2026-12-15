@@ -1260,6 +1260,45 @@ export const da = {
     needsWorkplace: "Opret mindst én arbejdsplads, før stempling kun på arbejdspladsen slås til.",
     notice:
       "Medarbejderne skal have besked, før deres position bruges ved stempling. Positionsregistrering er en kontrolforanstaltning, som normalt skal varsles 6 uger før.",
+    quickActions: "Genveje og plusknap",
+    quickActionsHelp:
+      "Genveje til kørsel, fravær, ønsker og opslag på Oversigt og en plusknap i telefonens bundmenu, hvor medarbejderen kan registrere tid, kørsel, udlæg og fravær.",
+    bell: "Notifikationer i klokken",
+    bellHelp:
+      "En klokke øverst viser nye vagtplaner, afgjort fravær og fravær, der venter på godkendelse, og antallet af ulæste beskeder.",
+    routing: "Beregn km ud fra adresser",
+    routingHelp:
+      'Medarbejderen kan trykke "Beregn km" på Kørsel. Adresserne sendes til Google Maps, som finder ruten i bil. Kræver en Google Maps-nøgle på serveren.',
+    routingMissing: "Serveren har ingen Google Maps-nøgle, så knappen vises ikke.",
+  },
+  myDay: {
+    weekLabel: "Ugens dage",
+    noShiftsOn: "Ingen vagter denne dag.",
+    shiftsOn: (n: number) => (n === 1 ? "1 vagt" : `${n} vagter`),
+    weekdayShort: ["man", "tir", "ons", "tor", "fre", "lør", "søn"],
+    quickTitle: "Genveje",
+    quick: {
+      expenses: "Kørsel",
+      absence: "Fravær",
+      wishes: "Ønsker",
+      bulletin: "Opslag",
+    },
+    add: "Registrér",
+    addTitle: "Hvad vil du registrere?",
+    addItems: {
+      time: { title: "Tid", text: "Arbejdstid, du ikke har stemplet" },
+      trip: { title: "Kørsel", text: "Kørsel i egen bil" },
+      expense: { title: "Udlæg", text: "Udlæg med kvittering" },
+      absence: { title: "Fravær", text: "Ferie, sygdom og andet fravær" },
+    },
+  },
+  bell: {
+    label: "Notifikationer",
+    unread: (n: number) => (n === 1 ? "1 ny notifikation" : `${n} nye notifikationer`),
+    title: "Notifikationer",
+    empty: "Du har ingen notifikationer.",
+    messages: (n: number) => (n === 1 ? "1 ulæst besked" : `${n} ulæste beskeder`),
+    new: "Ny",
   },
   workplaces: {
     title: "Arbejdspladser",
@@ -1957,6 +1996,12 @@ export const da = {
         ? "1 kørsel eller udlæg afventer godkendelse og er ikke medregnet."
         : `${n} kørsler eller udlæg afventer godkendelse og er ikke medregnet.`,
     kmInvalid: "Angiv antal km, fx 42,5",
+    calculateKm: "Beregn km",
+    calculatingKm: "Beregner km",
+    kmCalculated: (km: string) => `Ruten er ${km} km i bil.`,
+    routeNeedsAddresses: "Udfyld fra og til, før km kan beregnes.",
+    routeNotFound: "Ruten kunne ikke findes. Tjek adresserne, eller skriv antal km selv.",
+    routeUnavailable: "Km kan ikke beregnes lige nu. Skriv antal km selv.",
     tripsTitle: "Kørsel i egen bil",
     tripsLead:
       "Kørselsregnskab: dato, formål, rute med eventuelle stop og antal km. Kørsel mellem hjem og fast arbejdssted registreres ikke her.",

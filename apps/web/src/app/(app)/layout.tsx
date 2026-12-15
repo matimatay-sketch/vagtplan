@@ -10,19 +10,32 @@ import { createClient } from "@/lib/supabase/server";
 import { hasDepartmentScope } from "@/lib/permissions";
 import { da } from "@/lib/i18n/da";
 import { loadLogos } from "@/lib/logo";
+import { loadShell } from "@/lib/shell/load";
+import { NotificationBell } from "@/components/shell/notification-bell";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await requireContext();
   // Badge on "Beskeder": unread messages plus swaps and afbud waiting for the user.
   const supabase = await createClient();
-  const [{ data: unread }, { data: waiting }, logos] = await Promise.all([
+  const [{ data: unread }, { data: waiting }, logos, shell] = await Promise.all([
     supabase.rpc("unread_message_count", { p_org: ctx.organization.id }),
     supabase.rpc("waiting_items", { p_org: ctx.organization.id }),
     loadLogos(supabase),
+    loadShell(supabase, ctx),
   ]);
   const logo = logos[ctx.organization.id] ?? null;
   const messageCount = (unread ?? 0) + (waiting ?? []).length;
   const name = ctx.employee ? fullName(ctx.employee) : ctx.email;
+  // A new server count (read elsewhere, or a new notification) starts the bell afresh.
+  const bell = shell.bell ? (
+    <NotificationBell
+      key={`${shell.bell.unread}-${shell.bell.items[0]?.id ?? ""}`}
+      items={shell.bell.items}
+      unread={shell.bell.unread}
+      messages={messageCount}
+    />
+  ) : null;
+  const quickAdd = shell.quickActions && Boolean(ctx.employee);
   const menu = {
     name,
     email: ctx.email,
@@ -72,6 +85,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/85 px-4 py-2 backdrop-blur md:hidden">
           <Logo />
           <div className="flex items-center gap-2">
+            {bell}
             <HelpToggle />
             <div className="w-44">
               <UserMenu {...menu} tone="light" />
@@ -79,7 +93,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         {/* Desktop: the "?" sits in the top-right corner of the page. */}
-        <div className="fixed top-3 right-4 z-30 hidden md:block">
+        <div className="fixed top-3 right-4 z-30 hidden items-center gap-2 md:flex">
+          {bell}
           <HelpToggle />
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
@@ -106,6 +121,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             hasEmployee={Boolean(ctx.employee)}
             isApprover={ctx.timeApproverOf.length > 0}
             messageCount={messageCount}
+            quickAdd={quickAdd}
             variant="bar"
           />
         </div>

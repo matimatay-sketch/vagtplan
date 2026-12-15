@@ -55,6 +55,10 @@ export default defineConfig({
         // SMS go to the mock's receiver.
         SMS_PROVIDER: "webhook",
         SMS_WEBHOOK_URL: "http://127.0.0.1:4545/__sms",
+        // "Beregn km" asks the mock instead of Google.
+        ROUTING_PROVIDER: "google",
+        GOOGLE_MAPS_API_KEY: "e2e-test-key",
+        ROUTING_BASE_URL: "http://127.0.0.1:4545",
       },
     },
   ],

@@ -905,6 +905,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"organization_id": string,"payload": NonNullable<Json>,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"organization_id": string,"payload": NonNullable<Json>,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"organization_id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notification_setting": {
                   Row: {
                     "absence": boolean,"approvals": boolean,"messages": boolean,"organization_id": string,"schedule": boolean,"sms_messages": boolean,"sms_schedule": boolean,"updated_at": string,"user_id": string
@@ -985,14 +1005,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"logo_path": string | null,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"organization_id": string,"password_min_length": number,"password_require_mixed": boolean,"release_min_days": number,"rule_handling": NonNullable<Json>,"sms_enabled": boolean,"sms_kinds": (string)[],"sms_sender": string,"time_calendar_enabled": boolean,"time_description": string,"time_locked_before": string | null,"time_reason_required": boolean,"time_switch_enabled": boolean,"updated_at": string
+                    "assistant_enabled": boolean,"auto_stamp_out_hours": number | null,"availability_enabled": boolean,"custom_rules": NonNullable<Json>,"default_agreement_id": string | null,"deviation_threshold_minutes": number,"geofence_enabled": boolean,"leave_rules": NonNullable<Json>,"logo_path": string | null,"mileage_routing_enabled": boolean,"norm_in_pay_on_call": boolean,"norm_in_pay_work": boolean,"norm_percent_on_call": number,"norm_percent_work": number,"notice_change_hours": number | null,"notice_publish_hours": number | null,"notification_bell_enabled": boolean,"organization_id": string,"password_min_length": number,"password_require_mixed": boolean,"quick_actions_enabled": boolean,"release_min_days": number,"rule_handling": NonNullable<Json>,"sms_enabled": boolean,"sms_kinds": (string)[],"sms_sender": string,"time_calendar_enabled": boolean,"time_description": string,"time_locked_before": string | null,"time_reason_required": boolean,"time_switch_enabled": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id": string,"password_min_length"?: number,"password_require_mixed"?: boolean,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"sms_enabled"?: boolean,"sms_kinds"?: (string)[],"sms_sender"?: string,"time_calendar_enabled"?: boolean,"time_description"?: string,"time_locked_before"?: string | null,"time_reason_required"?: boolean,"time_switch_enabled"?: boolean,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"mileage_routing_enabled"?: boolean,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"notification_bell_enabled"?: boolean,"organization_id": string,"password_min_length"?: number,"password_require_mixed"?: boolean,"quick_actions_enabled"?: boolean,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"sms_enabled"?: boolean,"sms_kinds"?: (string)[],"sms_sender"?: string,"time_calendar_enabled"?: boolean,"time_description"?: string,"time_locked_before"?: string | null,"time_reason_required"?: boolean,"time_switch_enabled"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"organization_id"?: string,"password_min_length"?: number,"password_require_mixed"?: boolean,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"sms_enabled"?: boolean,"sms_kinds"?: (string)[],"sms_sender"?: string,"time_calendar_enabled"?: boolean,"time_description"?: string,"time_locked_before"?: string | null,"time_reason_required"?: boolean,"time_switch_enabled"?: boolean,"updated_at"?: string
+                    "assistant_enabled"?: boolean,"auto_stamp_out_hours"?: number | null,"availability_enabled"?: boolean,"custom_rules"?: NonNullable<Json>,"default_agreement_id"?: string | null,"deviation_threshold_minutes"?: number,"geofence_enabled"?: boolean,"leave_rules"?: NonNullable<Json>,"logo_path"?: string | null,"mileage_routing_enabled"?: boolean,"norm_in_pay_on_call"?: boolean,"norm_in_pay_work"?: boolean,"norm_percent_on_call"?: number,"norm_percent_work"?: number,"notice_change_hours"?: number | null,"notice_publish_hours"?: number | null,"notification_bell_enabled"?: boolean,"organization_id"?: string,"password_min_length"?: number,"password_require_mixed"?: boolean,"quick_actions_enabled"?: boolean,"release_min_days"?: number,"rule_handling"?: NonNullable<Json>,"sms_enabled"?: boolean,"sms_kinds"?: (string)[],"sms_sender"?: string,"time_calendar_enabled"?: boolean,"time_description"?: string,"time_locked_before"?: string | null,"time_reason_required"?: boolean,"time_switch_enabled"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2163,6 +2183,9 @@ isOneToOne: false
                            },
 "log_login_sms":
 { Args: { "p_employee_id": string }; Returns: string
+                           },
+"mark_notifications_read":
+{ Args: { "p_org": string }; Returns: undefined
                            },
 "message_recipients":
 { Args: { "p_org": string }; Returns: {

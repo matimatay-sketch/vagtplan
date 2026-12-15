@@ -115,6 +115,22 @@ createServer((req, res) => {
     });
     return;
   }
+  // Google Routes (computeRoutes) for "Beregn km": 12,3 km per leg; "Ukendt" is not found.
+  if (req.method === "POST" && req.url === "/directions/v2:computeRoutes") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      const body = JSON.parse(raw);
+      res.setHeader("content-type", "application/json");
+      const all = [body.origin, ...(body.intermediates ?? []), body.destination];
+      if (!req.headers["x-goog-api-key"] || all.some((a) => /ukendt/i.test(a.address))) {
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ error: { code: 400 } }));
+      }
+      res.end(JSON.stringify({ routes: [{ distanceMeters: 12_300 * (all.length - 1) }] }));
+    });
+    return;
+  }
   if (req.method === "GET" && req.url === "/__smses") {
     res.setHeader("content-type", "application/json");
     return res.end(JSON.stringify(smses));
