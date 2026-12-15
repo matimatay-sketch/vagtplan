@@ -5,6 +5,7 @@ import { requireContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/lib/forms/schemas";
 import { workplaceSchema } from "@/lib/forms/workplace";
+import { EMPLOYEE_OPTIONS, type EmployeeOption } from "@/lib/forms/employee-options";
 import { da } from "@/lib/i18n/da";
 import { dbErrorMessage, formValues, type ActionState } from "./state";
 
@@ -71,7 +72,7 @@ export async function setEmployeeOptionAction(
   const ctx = await requireContext(["settings.manage"]);
   const input = z
     .object({
-      option: z.enum(["availability_enabled", "geofence_enabled"]),
+      option: z.enum(EMPLOYEE_OPTIONS),
       enabled: z.enum(["true", "false"]),
     })
     .parse(Object.fromEntries(formData));
@@ -88,11 +89,7 @@ export async function setEmployeeOptionAction(
   }
   const { error } = await supabase
     .from("organization_settings")
-    .update(
-      input.option === "geofence_enabled"
-        ? { geofence_enabled: enabled }
-        : { availability_enabled: enabled },
-    )
+    .update({ [input.option]: enabled } as Partial<Record<EmployeeOption, boolean>>)
     .eq("organization_id", ctx.organization.id);
   if (error) return { message: dbErrorMessage(error) };
   revalidatePath("/indstillinger/opsaetning");
@@ -100,6 +97,8 @@ export async function setEmployeeOptionAction(
   revalidatePath("/vagtplan", "layout");
   revalidatePath("/tid", "layout");
   revalidatePath("/oversigt");
+  // The bell and the "+" button sit in the app's layout.
+  revalidatePath("/", "layout");
   return { ok: true, message: da.common.saved };
 }
 

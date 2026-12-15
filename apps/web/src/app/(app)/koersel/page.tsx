@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, todayIn } from "@/lib/domain/civil-date";
 import { loadExpenseCategories, loadExpenseItems } from "@/lib/expenses/load";
 import { loadPostingDimensions } from "@/lib/posting/load";
+import { routingEnabled } from "@/lib/routing/settings";
 import { da } from "@/lib/i18n/da";
 
 export const metadata: Metadata = { title: "Kørsel og udlæg" };
@@ -20,7 +21,7 @@ export default async function ExpensesPage() {
   const supabase = await createClient();
   const t = da.expenses;
   const today = todayIn(ctx.organization.timezone);
-  const [categories, items, posting, { data: ownDepartments }] = await Promise.all([
+  const [categories, items, posting, { data: ownDepartments }, routing] = await Promise.all([
     loadExpenseCategories(supabase, ctx.organization.id),
     loadExpenseItems(supabase, {
       from: addDays(today, -90),
@@ -29,6 +30,7 @@ export default async function ExpensesPage() {
     }),
     loadPostingDimensions(supabase),
     supabase.from("employee_department").select("department_id").eq("employee_id", ctx.employee.id),
+    routingEnabled(ctx.organization.id),
   ]);
   // Only values available in all of the employee's departments.
   const deptIds = (ownDepartments ?? []).map((d) => d.department_id);
@@ -44,7 +46,7 @@ export default async function ExpensesPage() {
     <>
       <PageHeader title={t.title} help={t.lead} />
       <div className="grid gap-6">
-        <Card>
+        <Card id="koersel">
           <CardHeader>
             <CardTitle>
               {t.tripsTitle}
@@ -52,10 +54,10 @@ export default async function ExpensesPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <TripForm today={today} posting={dims} />
+            <TripForm today={today} posting={dims} routing={routing} />
           </CardContent>
         </Card>
-        <Card>
+        <Card id="udlaeg">
           <CardHeader>
             <CardTitle>
               {t.expensesTitle}

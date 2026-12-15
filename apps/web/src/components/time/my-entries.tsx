@@ -218,7 +218,10 @@ export function MyEntries({
   employeeId,
   dates,
   descriptionMode = "off",
+  openNew = false,
 }: {
+  /** Open "Ny registrering" right away (the "+" button in the bottom bar). */
+  openNew?: boolean;
   /** Whether the work is described (Opsætning → Tidsregistrering). */
   descriptionMode?: DescriptionMode;
   rows: TimeRow[];
@@ -233,7 +236,9 @@ export function MyEntries({
 }) {
   const supplementNames = Object.fromEntries(supplements.options.map((s) => [s.id, s.name]));
   const t = da.time;
-  const [draft, setDraft] = useState<EntryDraft | null>(null);
+  const [draft, setDraft] = useState<EntryDraft | null>(() =>
+    openNew ? { mode: "create", employeeId, departmentId: null, date: dates[0]! } : null,
+  );
   const close = useCallback(() => setDraft(null), []);
   const missing = rows.filter((r) => r.kind === "missing");
 

@@ -1,11 +1,11 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Loader2, Plus, Route, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Field, FormMessage, SubmitButton, fieldProps } from "@/components/form";
-import { saveExpenseAction, saveTripAction } from "@/lib/actions/expenses";
+import { calculateRouteKmAction, saveExpenseAction, saveTripAction } from "@/lib/actions/expenses";
 import { initialActionState } from "@/lib/actions/state";
 import type { PostingDimension } from "@/lib/domain/posting";
 import { PostingValuesSelect } from "@/components/posting/posting-values";
@@ -13,10 +13,35 @@ import { da } from "@/lib/i18n/da";
 
 const t = da.expenses;
 
-export function TripForm({ today, posting }: { today: string; posting: PostingDimension[] }) {
+export function TripForm({
+  today,
+  posting,
+  routing = false,
+}: {
+  today: string;
+  posting: PostingDimension[];
+  /** "Beregn km" from the addresses (Opsætning, and a provider on the server). */
+  routing?: boolean;
+}) {
   const [state, action] = useActionState(saveTripAction, initialActionState);
   const ref = useRef<HTMLFormElement>(null);
   const [stops, setStops] = useState<string[]>([]);
+  const [route, setRoute] = useState<{ ok: boolean; text: string } | null>(null);
+  const [calculating, startCalculating] = useTransition();
+  const field = (name: string) =>
+    ref.current?.elements.namedItem(name) as HTMLInputElement | null | undefined;
+  const calculate = () =>
+    startCalculating(async () => {
+      const res = await calculateRouteKmAction({
+        from: field("from_address")?.value ?? "",
+        to: field("to_address")?.value ?? "",
+        stops,
+      });
+      if ("error" in res) return setRoute({ ok: false, text: res.error });
+      const km = field("km");
+      if (km) km.value = res.km;
+      setRoute({ ok: true, text: res.message });
+    });
   const [values, setValues] = useState<Record<string, string>>({});
   // Clear the controlled fields once per successful save (adjusting state on a new result).
   const [handled, setHandled] = useState(state);
@@ -74,7 +99,7 @@ export function TripForm({ today, posting }: { today: string; posting: PostingDi
             </Button>
           </div>
         ))}
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -83,7 +108,29 @@ export function TripForm({ today, posting }: { today: string; posting: PostingDi
           >
             <Plus /> {t.addStop}
           </Button>
+          {routing ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={calculate}
+              disabled={calculating}
+              data-testid="calculate-km"
+            >
+              {calculating ? <Loader2 className="animate-spin" /> : <Route />}
+              {calculating ? t.calculatingKm : t.calculateKm}
+            </Button>
+          ) : null}
         </div>
+        {route ? (
+          <p
+            role="status"
+            data-testid="route-result"
+            className={route.ok ? "text-sm text-muted-foreground" : "text-sm text-destructive"}
+          >
+            {route.text}
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={`${t.vehicle} (${da.common.optional})`} htmlFor="vehicle">

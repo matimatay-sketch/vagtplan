@@ -27,8 +27,9 @@ const NOBODY: Who = { departmentIds: null, agreementIds: null, groupId: undefine
 
 const DAYS = 14;
 
-export default async function TimePage() {
+export default async function TimePage({ searchParams }: PageProps<"/tid">) {
   const ctx = await requireContext();
+  const { ny } = await searchParams;
   const t = da.time;
   if (!ctx.employee) {
     return (
@@ -107,6 +108,7 @@ export default async function TimePage() {
           employeeId={ctx.employee.id}
           dates={dates}
           descriptionMode={tracking.description}
+          openNew={ny === "1"}
         />
       </div>
     </>

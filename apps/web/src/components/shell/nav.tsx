@@ -28,8 +28,9 @@ import {
   Upload,
   BookOpen,
   Zap,
+  Plus,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -255,8 +256,11 @@ export function Nav({
   hasEmployee,
   isApprover = false,
   messageCount = 0,
+  quickAdd = false,
   variant,
 }: {
+  /** The "+" button in the bottom bar (Opsætning → Genveje og plusknap). */
+  quickAdd?: boolean;
   permissions: Permissions;
   hasEmployee: boolean;
   isApprover?: boolean;
@@ -277,7 +281,8 @@ export function Nav({
 
   const badge = (href: string) =>
     href === "/beskeder" && messageCount > 0 ? <CountBadge n={messageCount} /> : null;
-  if (variant === "bar") return <BottomBar items={visible} isActive={isActive} badge={badge} />;
+  if (variant === "bar")
+    return <BottomBar items={visible} isActive={isActive} badge={badge} quickAdd={quickAdd} />;
   return (
     <nav aria-label="Hovedmenu" className="grid gap-4">
       {sectionsOf(visible).map(({ group, items: section }) => (
@@ -366,10 +371,12 @@ function BottomBar({
   items,
   isActive,
   badge,
+  quickAdd,
 }: {
   items: Item[];
   isActive: (href: string) => boolean;
   badge: (href: string) => React.ReactNode;
+  quickAdd: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const priority = items.some((i) => i.href === "/tid/godkend")
@@ -380,17 +387,20 @@ function BottomBar({
     return i === -1 ? priority.length : i;
   };
   const ordered = [...items].sort((a, b) => rank(a.href) - rank(b.href));
-  const overflow = items.length > BAR_SLOTS;
-  const shown = overflow ? ordered.slice(0, BAR_SLOTS - 1) : ordered;
+  // The "+" takes one of the five places, in the middle of the bar.
+  const slots = quickAdd ? BAR_SLOTS - 1 : BAR_SLOTS;
+  const overflow = items.length > slots;
+  const shown = overflow ? ordered.slice(0, slots - 1) : ordered;
+  const plusAt = Math.floor((shown.length + (overflow ? 1 : 0)) / 2);
   const rest = overflow ? items.filter((i) => !shown.includes(i)) : [];
   const moreActive = rest.some((i) => isActive(i.href));
   const cell =
     "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[11px] leading-tight font-medium transition-colors";
   return (
     <nav aria-label="Hovedmenu" className="flex gap-1 px-2">
-      {shown.map(({ href, label, icon: Icon }) => {
+      {shown.map(({ href, label, icon: Icon }, i) => {
         const active = isActive(href);
-        return (
+        const link = (
           <Link
             key={href}
             href={href}
@@ -402,7 +412,16 @@ function BottomBar({
             {badge(href) ? <span className="absolute top-0 right-1/4">{badge(href)}</span> : null}
           </Link>
         );
+        return quickAdd && i === plusAt ? (
+          <Fragment key={href}>
+            <QuickAdd />
+            {link}
+          </Fragment>
+        ) : (
+          link
+        );
       })}
+      {quickAdd && plusAt >= shown.length ? <QuickAdd /> : null}
       {overflow ? (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger
@@ -460,5 +479,52 @@ function BottomBar({
         </Dialog>
       ) : null}
     </nav>
+  );
+}
+
+const QUICK_ADD = [
+  { key: "time", href: "/tid?ny=1", icon: Timer },
+  { key: "trip", href: "/koersel#koersel", icon: Car },
+  { key: "expense", href: "/koersel#udlaeg", icon: Receipt },
+  { key: "absence", href: "/fravaer#soeg", icon: Plane },
+] as const;
+
+/** The "+" in the middle of the bottom bar: register time, a trip, an expense or absence. */
+function QuickAdd() {
+  const [open, setOpen] = useState(false);
+  const t = da.myDay;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight font-medium text-primary"
+        data-testid="quick-add"
+      >
+        <span className="-mt-5 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-card">
+          <Plus className="size-6" aria-hidden />
+        </span>
+        {t.add}
+      </DialogTrigger>
+      <DialogContent className="top-auto bottom-0 left-0 w-full max-w-none translate-x-0 translate-y-0 rounded-b-none pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=open]:slide-in-from-bottom-4 data-[state=open]:zoom-in-100">
+        <DialogHeader>
+          <DialogTitle>{t.addTitle}</DialogTitle>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-2" data-testid="quick-add-sheet">
+          {QUICK_ADD.map(({ key, href, icon: Icon }) => (
+            <Link
+              key={key}
+              href={href}
+              onClick={() => setOpen(false)}
+              className="grid min-h-11 content-start gap-1 rounded-xl border p-3 transition-colors hover:bg-muted"
+            >
+              <span className="grid size-9 place-items-center rounded-lg bg-accent text-accent-foreground">
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <span className="text-sm font-medium">{t.addItems[key].title}</span>
+              <span className="text-xs text-muted-foreground">{t.addItems[key].text}</span>
+            </Link>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

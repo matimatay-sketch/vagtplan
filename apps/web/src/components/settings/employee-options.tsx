@@ -6,9 +6,18 @@ import { saveReleaseMinDaysAction, setEmployeeOptionAction } from "@/lib/actions
 import { Field } from "@/components/form";
 import { Input } from "@/components/ui/input";
 import { initialActionState } from "@/lib/actions/state";
+import type { EmployeeOption } from "@/lib/forms/employee-options";
 import { da } from "@/lib/i18n/da";
 
 const t = da.employeeOptions;
+
+const LABELS: Record<EmployeeOption, [string, string]> = {
+  availability_enabled: [t.wishes, t.wishesHelp],
+  geofence_enabled: [t.geofence, t.geofenceHelp],
+  quick_actions_enabled: [t.quickActions, t.quickActionsHelp],
+  notification_bell_enabled: [t.bell, t.bellHelp],
+  mileage_routing_enabled: [t.routing, t.routingHelp],
+};
 
 /** One organization-wide option for the employees, switched on or off. */
 export function EmployeeOptionToggle({
@@ -16,13 +25,12 @@ export function EmployeeOptionToggle({
   enabled,
   children,
 }: {
-  option: "availability_enabled" | "geofence_enabled";
+  option: EmployeeOption;
   enabled: boolean;
   children?: React.ReactNode;
 }) {
   const [state, action] = useActionState(setEmployeeOptionAction, initialActionState);
-  const label = option === "availability_enabled" ? t.wishes : t.geofence;
-  const help = option === "availability_enabled" ? t.wishesHelp : t.geofenceHelp;
+  const [label, help] = LABELS[option];
   return (
     <div className="grid gap-2" data-testid={`option-${option}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -12,7 +12,9 @@ import {
   Car,
   ClipboardCheck,
   Clock,
+  Megaphone,
   Plane,
+  Sun,
   Timer,
   Wallet,
 } from "lucide-react";
@@ -25,9 +27,10 @@ import { BulletinBoard, type BoardPost } from "@/components/dashboard/bulletin-b
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { findActiveContract } from "@/lib/domain/contracts";
-import { addDays, todayIn } from "@/lib/domain/civil-date";
-import { localParts, timeRange, zonedTime } from "@/lib/domain/schedule-time";
-import { daypartOf } from "@/lib/domain/daypart";
+import { addDays, isoWeekday, todayIn } from "@/lib/domain/civil-date";
+import { weekStrip } from "@/lib/domain/my-day";
+import { MyWeek } from "@/components/dashboard/my-week";
+import { localParts, zonedTime } from "@/lib/domain/schedule-time";
 import { NextShiftCard } from "@/components/dashboard/next-shift";
 import { OpenShiftList } from "@/components/shifts/open-shift-list";
 import { loadOpenShiftsForMe } from "@/lib/schedule/open-shifts";
@@ -129,7 +132,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
     // Employees cannot read the shift table; published_shifts is what they see.
     ctx.employee
       ? supabase.rpc("published_shifts", {
-          p_from: new Date(zonedTime(addDays(today, -1))).toISOString(),
+          // From Monday of this week (the week strip) or yesterday (a shift still running).
+          p_from: new Date(
+            zonedTime(addDays(today, -Math.max(1, isoWeekday(today) - 1))),
+          ).toISOString(),
           p_to: in14,
         })
       : Promise.resolve({ data: [] }),
@@ -195,7 +201,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
     employee_id: string | null;
     start_at: string;
     end_at: string;
-    label?: string | null;
+    label: string | null;
   };
   // "Næste vagt": the next (or current) own shift, and who else works then.
   const nextShift =
@@ -217,12 +223,37 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
         ),
       ]
     : [];
-  const [{ data: unread }, openShifts] = ctx.employee
+  const [{ data: unread }, openShifts, { data: wishesAllowed }, { data: options }] = ctx.employee
     ? await Promise.all([
         supabase.rpc("unread_message_count", { p_org: ctx.organization.id }),
         loadOpenShiftsForMe(supabase, ctx.organization.id, 14),
+        supabase.rpc("availability_allowed", { p_employee_id: ctx.employee.id }),
+        supabase
+          .from("organization_settings")
+          .select("quick_actions_enabled")
+          .eq("organization_id", ctx.organization.id)
+          .maybeSingle(),
       ])
-    : [{ data: 0 }, []];
+    : [{ data: 0 }, [], { data: false }, { data: null }];
+  // "Min dag": the week strip with the own shifts of this week.
+  const monday = addDays(today, 1 - isoWeekday(today));
+  const weekShifts = (upcoming ?? [])
+    .filter((p) => p.is_mine && localParts(p.start_at).date >= monday)
+    .map((p) => ({ start_at: p.start_at, end_at: p.end_at, label: p.label }));
+  const strip = weekStrip(
+    today,
+    weekShifts.map((p) => p.start_at),
+  );
+  const q = da.myDay.quick;
+  const quickTiles =
+    ctx.employee && (options?.quick_actions_enabled ?? true)
+      ? [
+          { href: "/koersel", icon: Car, label: q.expenses },
+          { href: "/fravaer", icon: Plane, label: q.absence },
+          ...(wishesAllowed ? [{ href: "/min-vagtplan#oensker", icon: Sun, label: q.wishes }] : []),
+          { href: "#opslag", icon: Megaphone, label: q.bulletin },
+        ]
+      : [];
   const myShifts: Snap[] = (upcoming ?? [])
     .filter((p) => p.is_mine && Date.parse(p.end_at) > Date.parse(nowIso))
     .sort((a, b) => a.start_at.localeCompare(b.start_at))
@@ -230,7 +261,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
       employee_id: p.employee_id,
       start_at: p.start_at,
       end_at: p.end_at,
-      label: p.label,
+      label: p.label ?? null,
     }))
     .slice(0, 5);
   const deptName = new Map((departments ?? []).map((d) => [d.id, d.name]));
@@ -312,6 +343,15 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
         title={t.greeting(firstName)}
         lead={ctx.profile.name}
       />
+      {ctx.employee ? (
+        <section
+          className="mb-6 rounded-2xl border bg-card p-3 shadow-sm sm:p-4"
+          aria-label={da.dashboard.myShifts}
+          data-testid="my-shifts"
+        >
+          <MyWeek days={strip} shifts={weekShifts} upcoming={myShifts} today={today} />
+        </section>
+      ) : null}
       {nextShift ? (
         <NextShiftCard
           shift={nextShift}
@@ -319,6 +359,41 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
           colleagues={colleaguesOnNext}
           unread={unread ?? 0}
         />
+      ) : null}
+      {stamping ? (
+        <section className="mb-6" aria-label={da.dashboard.todayTitle} data-testid="today">
+          <StampCard
+            organizationId={ctx.organization.id}
+            employeeId={stamping.employeeId}
+            openSince={stamping.openSince}
+            posting={stamping.posting}
+            reasons={reasonsForEmployee(stamping.deviation, stamping.employeeId)}
+            thresholdMinutes={stamping.deviation.thresholdMinutes}
+            stampPlans={stamping.plans}
+            openPlan={stamping.openPlan}
+            requireLocation={stamping.needsLocation}
+          />
+        </section>
+      ) : null}
+      {quickTiles.length ? (
+        <nav
+          aria-label={da.myDay.quickTitle}
+          className="mb-6 grid grid-cols-4 gap-2 md:hidden"
+          data-testid="quick-tiles"
+        >
+          {quickTiles.map(({ href, icon: Icon, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="grid min-h-11 justify-items-center gap-1.5 rounded-xl border bg-card px-1 py-3 text-center text-xs font-medium transition-colors hover:bg-muted"
+            >
+              <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              {label}
+            </Link>
+          ))}
+        </nav>
       ) : null}
       {openShifts.length ? (
         <section
@@ -339,21 +414,6 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
             </Link>
           </h2>
           <OpenShiftList rows={openShifts.slice(0, 3)} />
-        </section>
-      ) : null}
-      {stamping ? (
-        <section className="mb-6" aria-label={da.dashboard.todayTitle} data-testid="today">
-          <StampCard
-            organizationId={ctx.organization.id}
-            employeeId={stamping.employeeId}
-            openSince={stamping.openSince}
-            posting={stamping.posting}
-            reasons={reasonsForEmployee(stamping.deviation, stamping.employeeId)}
-            thresholdMinutes={stamping.deviation.thresholdMinutes}
-            stampPlans={stamping.plans}
-            openPlan={stamping.openPlan}
-            requireLocation={stamping.needsLocation}
-          />
         </section>
       ) : null}
       {adgang === "nej" ? (
@@ -385,45 +445,6 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
       ) : null}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">
-          {ctx.employee ? (
-            <Card data-testid="my-shifts">
-              <CardHeader>
-                <CardTitle className="text-base">{da.dashboard.myShifts}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2 text-sm">
-                {myShifts.length === 0 ? (
-                  <p className="text-muted-foreground">
-                    {da.dashboard.noShifts}{" "}
-                    <Link
-                      href="/min-vagtplan"
-                      className="text-primary underline-offset-4 hover:underline"
-                    >
-                      {da.dashboard.seeSchedule}
-                    </Link>
-                  </p>
-                ) : (
-                  myShifts.map((p) => (
-                    <Link
-                      key={p.start_at}
-                      href="/min-vagtplan"
-                      data-daypart={daypartOf(p.start_at)}
-                      className="flex items-center justify-between gap-2 rounded-lg border-l-4 border-l-(color:--dp) bg-(color:--dp-surface) px-3 py-2 hover:brightness-[0.97]"
-                    >
-                      <span className="capitalize tabular">
-                        {localParts(p.start_at).date === today
-                          ? da.dashboard.today
-                          : formatDate(localParts(p.start_at).date)}
-                      </span>
-                      <span className="font-medium tabular">
-                        {timeRange(p.start_at, p.end_at)}
-                        {p.label ? ` · ${p.label}` : ""}
-                      </span>
-                    </Link>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          ) : null}
           {pendingRequests > 0 || uncovered > 0 || waiting.length > 0 ? (
             <Card data-testid="to-act-on">
               <CardHeader>
@@ -494,7 +515,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/oversig
             </CardContent>
           </Card>
         </div>
-        <Card className="content-start">
+        <Card className="content-start scroll-mt-20" id="opslag">
           <CardHeader>
             <CardTitle className="text-base">{da.dashboard.bulletin}</CardTitle>
           </CardHeader>

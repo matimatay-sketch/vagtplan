@@ -280,7 +280,7 @@ export default async function MySchedulePage({ searchParams }: PageProps<"/min-v
           })}
         </section>
         {showWishes ? (
-          <Card className="content-start" data-testid="wishes-card">
+          <Card className="content-start scroll-mt-20" id="oensker" data-testid="wishes-card">
             <CardHeader>
               <CardTitle>
                 {t.availabilityTitle}
