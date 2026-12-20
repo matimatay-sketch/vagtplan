@@ -90,6 +90,8 @@ Platformsadministratoren opretter kunder på `/platform`. Det er den eneste brug
 
 3. Log ind på webappen. Du sendes til `/platform`, hvor du opretter en testkunde og inviterer dens administrator.
 
+Flere platformsadministratorer tilføjer du bagefter under **Administratorer** på `/platform/administratorer`, uden SQL. Kender Turnus ikke e-mailen, får personen en invitation.
+
 ## E-mail
 
 Supabase' indbyggede e-mail sender kun til projektets egne medlemmer og har en lav grænse pr. time. Det er nok til at teste med din egen e-mail.
