@@ -15,11 +15,28 @@ export default async function PlatformLayout({ children }: LayoutProps<"/platfor
       <header className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Logo />
+            <Link href="/platform" aria-label={da.platform.title}>
+              <Logo />
+            </Link>
             <span className="rounded-full bg-sidebar-accent px-2.5 py-0.5 text-xs font-medium tracking-wide text-white uppercase">
               Platform
             </span>
           </div>
+          <nav aria-label="Platform" className="flex items-center gap-1 text-sm">
+            <Link
+              href="/platform"
+              className="rounded-md px-2.5 py-1.5 text-sidebar-muted hover:bg-sidebar-accent hover:text-white pointer-coarse:py-3"
+            >
+              {da.platform.title}
+            </Link>
+            <Link
+              href="/platform/administratorer"
+              className="rounded-md px-2.5 py-1.5 text-sidebar-muted hover:bg-sidebar-accent hover:text-white pointer-coarse:py-3"
+              data-testid="platform-admins-link"
+            >
+              {da.platformAdmins.nav}
+            </Link>
+          </nav>
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden text-sidebar-muted sm:inline">{email}</span>
             {ctx ? (

@@ -212,3 +212,32 @@ test("a platform administrator edits the Industriens Overenskomst starter kit", 
   await saveRate("36,00");
   await saveRate(original === "36,00" ? "35,15" : original);
 });
+
+test("platform administrators are added and removed on a page", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill(users.platform);
+  await page.getByLabel("Adgangskode").fill("Demo1234!");
+  await page.getByRole("button", { name: "Log ind", exact: true }).click();
+  await expect(page).toHaveURL(/\/platform/);
+  await page.getByTestId("platform-admins-link").click();
+  await expect(page.getByRole("heading", { name: "Platformsadministratorer" })).toBeVisible();
+  const list = page.getByTestId("platform-admins");
+  // Nobody can remove themselves.
+  const me = list.locator(`[data-email="${users.platform}"]`);
+  await expect(me).toContainText("Dig");
+  await expect(me.getByRole("button", { name: /Fjern/ })).toHaveCount(0);
+
+  const form = page.getByTestId("add-platform-admin");
+  await form.getByLabel("E-mail").fill("ikke en e-mail");
+  await form.getByRole("button", { name: "Tilføj administrator" }).click();
+  await expect(form.getByText("Ugyldig e-mail")).toBeVisible();
+  await form.getByLabel("E-mail").fill(users.manager);
+  await form.getByRole("button", { name: "Tilføj administrator" }).click();
+  await expect(page.getByText("Administratoren er tilføjet.")).toBeVisible();
+  const added = list.locator(`[data-email="${users.manager}"]`);
+  await expect(added).toContainText(`Tilføjet af ${users.platform}`);
+
+  page.once("dialog", (d) => d.accept());
+  await added.getByRole("button", { name: /Fjern/ }).click();
+  await expect(added).toHaveCount(0);
+});

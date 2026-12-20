@@ -19,3 +19,5 @@ export const inviteAdminSchema = z.object({
   organization_id: z.guid(),
   admin_email: email,
 });
+
+export const platformAdminSchema = z.object({ email });

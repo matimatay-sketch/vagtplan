@@ -1201,14 +1201,14 @@ isOneToOne: false
                   ]
                 },"platform_admin": {
                   Row: {
-                    "created_at": string,"user_id": string
+                    "added_by": string | null,"created_at": string,"revoked_at": string | null,"revoked_by": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"user_id": string
+                    "added_by"?: string | null,"created_at"?: string,"revoked_at"?: string | null,"revoked_by"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"user_id"?: string
+                    "added_by"?: string | null,"created_at"?: string,"revoked_at"?: string | null,"revoked_by"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -2231,8 +2231,16 @@ isOneToOne: false
 "planned_work_dates":
 { Args: { "p_employee_id": string,"p_from": string,"p_to": string }; Returns: string[]
                            },
+"platform_add_admin":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
 "platform_add_owner":
 { Args: { "p_org": string,"p_user": string }; Returns: undefined
+                           },
+"platform_admins":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "added_by_email": string,"created_at": string,"email": string,"is_me": boolean,"user_id": string
+            }[]
                            },
 "platform_apply_starter_kit":
 { Args: { "p_org": string,"p_starter_kit": string }; Returns: undefined
@@ -2244,6 +2252,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "archived_at": string,"created_at": string,"employee_count": number,"id": string,"member_count": number,"name": string,"owner_emails": (string)[]
             }[]
+                           },
+"platform_remove_admin":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "platform_save_starter_kit":
 { Args: { "p_content": Json,"p_key": string }; Returns: undefined

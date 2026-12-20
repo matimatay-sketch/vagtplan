@@ -49,7 +49,7 @@ Demo-brugere (seed), alle med adgangskoden `Demo1234!`: `admin@demo.dk`, `leder@
 
 Skyen: Supabase (EU) og Vercel (`fra1`). Se `docs/drift/udrulning.md`. Workflowet `Deploy database` lægger migrationer og overenskomstskabeloner op, når `SUPABASE_DB_URL` er sat som GitHub-secret. Demodata (`seed.sql`) bruges kun lokalt.
 
-Der er ingen selvbetjening: Nye kunder oprettes på `/platform` af en platformsadministrator, som inviterer kundens administrator.
+Der er ingen selvbetjening: Nye kunder oprettes på `/platform` af en platformsadministrator, som inviterer kundens administrator. Platformsadministratorer tilføjes og fjernes på `/platform/administratorer` (`platform_admins`/`platform_add_admin`/`platform_remove_admin`; ukendte e-mails inviteres, fjernede får `revoked_at`, og ingen kan fjerne sig selv).
 
 ## Arbejdsform
 
